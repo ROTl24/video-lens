@@ -1,0 +1,15 @@
+[project]
+name = "video-lens"
+version = "0.2.0"
+description = "VideoLens · 视频放大镜 — 更好的AI看视频工具"
+readme = "README.md"
+requires-python = ">=3.12,<3.15"
+dependencies = [
+    "av==19.1.0",
+    "httpx==0.29.0",
+    "mcp==1.30.0",
+    "numpy==2.5.5",
+    "opencv-python==5.1.0.95",
+    "pillow==13.0.0",
+    "rapidocr-onnxruntime==1.4.4",
+]

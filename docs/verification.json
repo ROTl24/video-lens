@@ -1,0 +1,714 @@
+{
+  "launch": "codex mcp get",
+  "tools": [
+    "video_audio",
+    "video_close",
+    "video_frames",
+    "video_motion",
+    "video_ocr",
+    "video_open",
+    "video_scan",
+    "video_scenes"
+  ],
+  "open": {
+    "id": "[已隐去]",
+    "author": "[已隐去]",
+    "title": "[已隐去]",
+    "page_duration": 79.034,
+    "width": 1280,
+    "height": 720,
+    "video_duration": 81.95,
+    "origin": "0",
+    "container_duration": 82.037007,
+    "analysis_end": 79.034,
+    "time_base": "1/15360",
+    "has_audio": true,
+    "media_bytes": 1048608,
+    "track_bytes": 29215592,
+    "byte_limit": 13147016,
+    "fraction": 0.035892,
+    "range_requests": 2,
+    "elapsed_ms": 1225
+  },
+  "scan": {
+    "start": 0.0,
+    "end": 15.0,
+    "count": 900,
+    "first_pts": 0,
+    "last_pts": 230144,
+    "time_base": "1/15360",
+    "origin": "0",
+    "min_step": 256,
+    "max_step": 256,
+    "changes": [
+      {
+        "time": 2.05,
+        "change": 48.18
+      },
+      {
+        "time": 2.283333,
+        "change": 46.19
+      },
+      {
+        "time": 2.533333,
+        "change": 60.04
+      },
+      {
+        "time": 2.8,
+        "change": 59.87
+      },
+      {
+        "time": 3.066666,
+        "change": 50.63
+      },
+      {
+        "time": 4.483333,
+        "change": 65.78
+      },
+      {
+        "time": 6.616666,
+        "change": 75.63
+      },
+      {
+        "time": 6.85,
+        "change": 67.22
+      },
+      {
+        "time": 7.416666,
+        "change": 50.45
+      },
+      {
+        "time": 8.883333,
+        "change": 70.2
+      },
+      {
+        "time": 9.5,
+        "change": 64.76
+      },
+      {
+        "time": 13.75,
+        "change": 112.6
+      }
+    ],
+    "media_bytes": 5242912,
+    "track_bytes": 29215592,
+    "byte_limit": 13147016,
+    "fraction": 0.179456,
+    "range_requests": 6,
+    "elapsed_ms": 907
+  },
+  "storyboard": {
+    "start": 0.0,
+    "end": 15.0,
+    "count": 900,
+    "scenes": [
+      {
+        "start": 0.0,
+        "end": 0.816666666,
+        "kind": "start",
+        "frame": 0.483333333
+      },
+      {
+        "start": 0.816666666,
+        "end": 2.8,
+        "kind": "beat",
+        "frame": 1.716666666
+      },
+      {
+        "start": 2.8,
+        "end": 4.55,
+        "kind": "beat",
+        "frame": 3.816666666
+      },
+      {
+        "start": 4.55,
+        "end": 5.516666666,
+        "kind": "beat",
+        "frame": 4.733333333
+      },
+      {
+        "start": 5.516666666,
+        "end": 6.8,
+        "kind": "beat",
+        "frame": 5.716666666
+      },
+      {
+        "start": 6.8,
+        "end": 7.433333333,
+        "kind": "beat",
+        "frame": 7.183333333
+      },
+      {
+        "start": 7.433333333,
+        "end": 8.883333333,
+        "kind": "beat",
+        "frame": 7.716666666
+      },
+      {
+        "start": 8.883333333,
+        "end": 9.5,
+        "kind": "beat",
+        "frame": 9.233333333
+      },
+      {
+        "start": 9.5,
+        "end": 12.3,
+        "kind": "jump",
+        "frame": 11.833333333
+      },
+      {
+        "start": 12.3,
+        "end": 13.733333333,
+        "kind": "beat",
+        "frame": 13.283333333
+      },
+      {
+        "start": 13.733333333,
+        "end": 15.0,
+        "kind": "beat",
+        "frame": 14.666666666
+      }
+    ],
+    "media_bytes": 5242912,
+    "track_bytes": 29215592,
+    "byte_limit": 13147016,
+    "fraction": 0.179456,
+    "range_requests": 6,
+    "new_bytes": 0,
+    "elapsed_ms": 1
+  },
+  "intro": {
+    "frames": [
+      {
+        "request": 0.3,
+        "pts": 4608,
+        "time": 0.3,
+        "time_base": "1/15360"
+      },
+      {
+        "request": 0.74,
+        "pts": 11520,
+        "time": 0.75,
+        "time_base": "1/15360"
+      },
+      {
+        "request": 1.8,
+        "pts": 27648,
+        "time": 1.8,
+        "time_base": "1/15360"
+      },
+      {
+        "request": 4.8,
+        "pts": 73728,
+        "time": 4.8,
+        "time_base": "1/15360"
+      },
+      {
+        "request": 5.9,
+        "pts": 90624,
+        "time": 5.9,
+        "time_base": "1/15360"
+      },
+      {
+        "request": 7.15,
+        "pts": 109824,
+        "time": 7.15,
+        "time_base": "1/15360"
+      },
+      {
+        "request": 8.7,
+        "pts": 133632,
+        "time": 8.7,
+        "time_base": "1/15360"
+      },
+      {
+        "request": 9.25,
+        "pts": 142080,
+        "time": 9.25,
+        "time_base": "1/15360"
+      },
+      {
+        "request": 9.65,
+        "pts": 148224,
+        "time": 9.65,
+        "time_base": "1/15360"
+      }
+    ],
+    "media_bytes": 5242912,
+    "track_bytes": 29215592,
+    "byte_limit": 13147016,
+    "fraction": 0.179456,
+    "range_requests": 6,
+    "new_bytes": 0,
+    "elapsed_ms": 212
+  },
+  "ending": {
+    "frames": [
+      {
+        "request": 11.83,
+        "pts": 181760,
+        "time": 11.833333333,
+        "time_base": "1/15360"
+      },
+      {
+        "request": 11.95,
+        "pts": 183552,
+        "time": 11.95,
+        "time_base": "1/15360"
+      },
+      {
+        "request": 13.3,
+        "pts": 204288,
+        "time": 13.3,
+        "time_base": "1/15360"
+      },
+      {
+        "request": 13.73333,
+        "pts": 210944,
+        "time": 13.733333333,
+        "time_base": "1/15360"
+      },
+      {
+        "request": 13.75,
+        "pts": 211200,
+        "time": 13.75,
+        "time_base": "1/15360"
+      },
+      {
+        "request": 14.9,
+        "pts": 228864,
+        "time": 14.9,
+        "time_base": "1/15360"
+      }
+    ],
+    "media_bytes": 5242912,
+    "track_bytes": 29215592,
+    "byte_limit": 13147016,
+    "fraction": 0.179456,
+    "range_requests": 6,
+    "new_bytes": 0,
+    "elapsed_ms": 129
+  },
+  "repeat": {
+    "frames": [
+      {
+        "request": 9.25,
+        "pts": 142080,
+        "time": 9.25,
+        "time_base": "1/15360"
+      }
+    ],
+    "media_bytes": 5242912,
+    "track_bytes": 29215592,
+    "byte_limit": 13147016,
+    "fraction": 0.179456,
+    "range_requests": 6,
+    "new_bytes": 0,
+    "elapsed_ms": 2
+  },
+  "seek": {
+    "frames": [
+      {
+        "request": 9.25,
+        "pts": 142080,
+        "time": 9.25,
+        "time_base": "1/15360"
+      }
+    ],
+    "media_bytes": 5242912,
+    "track_bytes": 29215592,
+    "byte_limit": 13147016,
+    "fraction": 0.179456,
+    "range_requests": 6,
+    "new_bytes": 0,
+    "elapsed_ms": 38
+  },
+  "keys": {
+    "frames": [
+      {
+        "request": 9.23,
+        "pts": 141824,
+        "time": 9.233333333,
+        "time_base": "1/15360"
+      },
+      {
+        "request": 9.65,
+        "pts": 148224,
+        "time": 9.65,
+        "time_base": "1/15360"
+      }
+    ],
+    "crop": [
+      0.35,
+      0.75,
+      0.68,
+      1.0
+    ],
+    "lines": [
+      {
+        "seen": [
+          9.233333333
+        ],
+        "text": "Ctrl",
+        "score": 0.981,
+        "box": [
+          0.2986,
+          0.2944,
+          0.4313,
+          0.4667
+        ],
+        "best_at": 9.233333333
+      },
+      {
+        "seen": [
+          9.233333333
+        ],
+        "text": "A",
+        "score": 0.9958,
+        "box": [
+          0.5616,
+          0.3222,
+          0.6161,
+          0.45
+        ],
+        "best_at": 9.233333333
+      },
+      {
+        "seen": [
+          9.233333333
+        ],
+        "text": "GP",
+        "score": 0.9933,
+        "box": [
+          0.9289,
+          0.3667,
+          0.9929,
+          0.4722
+        ],
+        "best_at": 9.233333333
+      },
+      {
+        "seen": [
+          9.65
+        ],
+        "text": "Backspace",
+        "score": 0.9984,
+        "box": [
+          0.2844,
+          0.2833,
+          0.6327,
+          0.4944
+        ],
+        "best_at": 9.65
+      }
+    ],
+    "media_bytes": 5242912,
+    "track_bytes": 29215592,
+    "byte_limit": 13147016,
+    "fraction": 0.179456,
+    "range_requests": 6,
+    "new_bytes": 0,
+    "elapsed_ms": 471
+  },
+  "prompt": {
+    "frames": [
+      {
+        "request": 11.8,
+        "pts": 181248,
+        "time": 11.8,
+        "time_base": "1/15360"
+      },
+      {
+        "request": 11.83,
+        "pts": 181760,
+        "time": 11.833333333,
+        "time_base": "1/15360"
+      },
+      {
+        "request": 11.86,
+        "pts": 182272,
+        "time": 11.866666666,
+        "time_base": "1/15360"
+      }
+    ],
+    "crop": [
+      0.02,
+      0.38,
+      0.96,
+      0.62
+    ],
+    "lines": [
+      {
+        "seen": [
+          11.8,
+          11.833333333,
+          11.866666666
+        ],
+        "text": "用Blender做一个第一人称沉浸式3D写实逃亡短片，顺便优化一下性能。",
+        "score": 0.9959,
+        "box": [
+          0.0407,
+          0.4186,
+          0.9227,
+          0.6512
+        ],
+        "best_at": 11.833333333
+      }
+    ],
+    "media_bytes": 5242912,
+    "track_bytes": 29215592,
+    "byte_limit": 13147016,
+    "fraction": 0.179456,
+    "range_requests": 6,
+    "new_bytes": 0,
+    "elapsed_ms": 673
+  },
+  "reply": {
+    "frames": [
+      {
+        "request": 13.23,
+        "pts": 203264,
+        "time": 13.233333333,
+        "time_base": "1/15360"
+      },
+      {
+        "request": 13.28,
+        "pts": 204032,
+        "time": 13.283333333,
+        "time_base": "1/15360"
+      },
+      {
+        "request": 13.3,
+        "pts": 204288,
+        "time": 13.3,
+        "time_base": "1/15360"
+      }
+    ],
+    "crop": [
+      0.08,
+      0.37,
+      0.87,
+      0.78
+    ],
+    "lines": [
+      {
+        "seen": [
+          13.233333333
+        ],
+        "text": "好，我会自动清理你看不到的东西",
+        "score": 0.9979,
+        "box": [
+          0.0771,
+          0.3108,
+          0.7154,
+          0.4696
+        ],
+        "best_at": 13.233333333
+      },
+      {
+        "seen": [
+          13.233333333,
+          13.283333333,
+          13.3
+        ],
+        "text": "正在编写代码",
+        "score": 0.9997,
+        "box": [
+          0.0791,
+          0.7635,
+          0.2945,
+          0.8986
+        ],
+        "best_at": 13.3
+      },
+      {
+        "seen": [
+          13.283333333,
+          13.3
+        ],
+        "text": "好，我会自动清理你看不到的东西。",
+        "score": 0.9838,
+        "box": [
+          0.0781,
+          0.3108,
+          0.7213,
+          0.4696
+        ],
+        "best_at": 13.283333333
+      }
+    ],
+    "media_bytes": 5242912,
+    "track_bytes": 29215592,
+    "byte_limit": 13147016,
+    "fraction": 0.179456,
+    "range_requests": 6,
+    "new_bytes": 0,
+    "elapsed_ms": 595
+  },
+  "motion": {
+    "start": 13.65,
+    "end": 13.86,
+    "step": 0.016,
+    "pairs": 12,
+    "tracked": 8,
+    "spans": [
+      {
+        "start": 13.716666666,
+        "end": 13.85,
+        "dx_pct": 2.113,
+        "dy_pct": -15.607,
+        "scale": 1.07826,
+        "degrees": 0.063
+      }
+    ],
+    "trace": [
+      {
+        "start": 13.65,
+        "end": 13.666666666,
+        "fit": null
+      },
+      {
+        "start": 13.666666666,
+        "end": 13.683333333,
+        "fit": null
+      },
+      {
+        "start": 13.683333333,
+        "end": 13.7,
+        "fit": null
+      },
+      {
+        "start": 13.7,
+        "end": 13.716666666,
+        "fit": null
+      },
+      {
+        "start": 13.716666666,
+        "end": 13.733333333,
+        "fit": {
+          "dx_pct": 0.363,
+          "dy_pct": -1.624,
+          "scale": 1.01429,
+          "degrees": 0.02,
+          "inliers": 119,
+          "support": 0.397
+        }
+      },
+      {
+        "start": 13.733333333,
+        "end": 13.75,
+        "fit": {
+          "dx_pct": 0.331,
+          "dy_pct": -1.719,
+          "scale": 1.01268,
+          "degrees": 0.009,
+          "inliers": 154,
+          "support": 0.513
+        }
+      },
+      {
+        "start": 13.75,
+        "end": 13.766666666,
+        "fit": {
+          "dx_pct": 0.306,
+          "dy_pct": -1.793,
+          "scale": 1.01125,
+          "degrees": 0.015,
+          "inliers": 245,
+          "support": 0.817
+        }
+      },
+      {
+        "start": 13.766666666,
+        "end": 13.783333333,
+        "fit": {
+          "dx_pct": 0.275,
+          "dy_pct": -1.876,
+          "scale": 1.00987,
+          "degrees": 0.012,
+          "inliers": 258,
+          "support": 0.86
+        }
+      },
+      {
+        "start": 13.783333333,
+        "end": 13.8,
+        "fit": {
+          "dx_pct": 0.242,
+          "dy_pct": -1.953,
+          "scale": 1.00861,
+          "degrees": 0.008,
+          "inliers": 248,
+          "support": 0.827
+        }
+      },
+      {
+        "start": 13.8,
+        "end": 13.816666666,
+        "fit": {
+          "dx_pct": 0.208,
+          "dy_pct": -2.026,
+          "scale": 1.0074,
+          "degrees": 0.001,
+          "inliers": 247,
+          "support": 0.823
+        }
+      },
+      {
+        "start": 13.816666666,
+        "end": 13.833333333,
+        "fit": {
+          "dx_pct": 0.176,
+          "dy_pct": -2.09,
+          "scale": 1.00633,
+          "degrees": 0.001,
+          "inliers": 248,
+          "support": 0.827
+        }
+      },
+      {
+        "start": 13.833333333,
+        "end": 13.85,
+        "fit": {
+          "dx_pct": 0.143,
+          "dy_pct": -2.145,
+          "scale": 1.00531,
+          "degrees": -0.002,
+          "inliers": 248,
+          "support": 0.827
+        }
+      }
+    ],
+    "media_bytes": 5242912,
+    "track_bytes": 29215592,
+    "byte_limit": 13147016,
+    "fraction": 0.179456,
+    "range_requests": 6,
+    "new_bytes": 0,
+    "elapsed_ms": 88
+  },
+  "audio": {
+    "start": 6.5,
+    "end": 14.5,
+    "rate": 44100,
+    "channels": 2,
+    "samples_per_channel": 352800,
+    "decoded_samples": 352800,
+    "media_bytes": 5242912,
+    "track_bytes": 29215592,
+    "byte_limit": 13147016,
+    "fraction": 0.179456,
+    "range_requests": 6,
+    "new_bytes": 0,
+    "elapsed_ms": 38
+  },
+  "close": {
+    "closed": true,
+    "media_bytes": 5242912,
+    "track_bytes": 29215592,
+    "byte_limit": 13147016,
+    "fraction": 0.179456,
+    "range_requests": 6,
+    "elapsed_ms": 3
+  }
+}

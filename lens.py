@@ -1,0 +1,300 @@
+"""Decode the original presentation timeline. No temporary videos or transcodes."""
+from collections import OrderedDict
+from contextlib import contextmanager
+from fractions import Fraction
+from io import BytesIO
+import math
+import wave
+
+import av
+import cv2
+import httpx
+import numpy as np
+
+from analysis import merge_lines, recognize, scene_list, trajectory
+from overview import overview, panel_times
+from source import Ranges, UA, Unavailable, resolve, share_url
+
+
+def instant(frame, origin):
+    return frame.pts * frame.time_base - origin
+
+
+def seconds(pts):
+    # Rounding up would cause a returned timestamp to select the next frame on replay.
+    return math.floor(pts * 10**9) / 10**9
+
+
+class Lens:
+    def __init__(self, link, *, transport=None, prefix=False, allow_full=False):
+        self.link = share_url(link)
+        self.client = httpx.Client(headers={"User-Agent": UA}, timeout=12, transport=transport)
+        self.cache = OrderedDict()
+        self.text_cache = OrderedDict()
+        self.timeline = None
+        self.preview = None
+        self.cached_bytes = 0
+        ready = False
+        try:
+            self.meta, url = resolve(self.client, self.link)
+            self.source = Ranges(self.client, url, prefix=prefix, allow_full=allow_full)
+            with self.container() as media:
+                v = media.streams.video[0]
+                self.origin = Fraction(media.start_time or 0, av.time_base)
+                duration = float(v.duration * v.time_base) if v.duration else media.duration / av.time_base
+                self.stop = min(duration, self.meta["page_duration"])
+                self.meta.update(width=v.cctx.width, height=v.cctx.height, video_duration=round(duration, 6),
+                                 origin=str(self.origin),
+                                 container_duration=media.duration / av.time_base,
+                                 analysis_end=self.stop, time_base=str(v.time_base),
+                                 has_audio=bool(media.streams.audio))
+            ready = True
+        finally:
+            if not ready:
+                self.close()
+
+    def close(self):
+        if hasattr(self, "source"):
+            self.source.close()
+        self.client.close()
+        self.cache.clear()
+        self.text_cache.clear()
+        self.timeline = None
+        self.preview = None
+
+    @contextmanager
+    def container(self):
+        self.source.seek(0)
+        self.source.failure = None
+        try:
+            with av.open(self.source, format="mp4") as media:
+                yield media
+        finally:
+            if self.source.failure:
+                raise self.source.failure from None
+
+    def _window(self, start, end, maximum):
+        if not (0 <= start < end <= self.stop and end - start <= maximum):
+            raise Unavailable(f"请指定 0 到 {self.stop:g} 秒内、不超过 {maximum} 秒的区间。")
+
+    def _video(self, media, start):
+        stream = media.streams.video[0]
+        stream.cctx.thread_type = "AUTO"
+        if start > 0:
+            media.seek(int((Fraction(str(start)) + self.origin) / stream.time_base),
+                       stream=stream, backward=True, any_frame=False)
+        for frame in media.decode(stream):
+            if frame.pts is None:
+                raise Unavailable("缺少显示时间戳，无法精准定位。")
+            yield instant(frame, self.origin), frame
+
+    def frames(self, times, width=960, crop=None):
+        """First frame at or after each request, in request order; crop uses normalized edges."""
+        if not (1 <= len(times) <= 10 and all(0 <= t < self.stop for t in times)):
+            raise Unavailable(f"一次提供 1–10 个时间点，范围 [0, {self.stop:g}) 秒。")
+        if not 160 <= width <= 1920:
+            raise Unavailable("输出宽度应在 160 到 1920 之间。")
+        box = None
+        if crop is not None:
+            if not (len(crop) == 4 and 0 <= crop[0] < crop[2] <= 1 and 0 <= crop[1] < crop[3] <= 1):
+                raise Unavailable("裁剪使用 0–1 的 [左, 上, 右, 下]。")
+            box = tuple(round(x * self.meta[axis]) for x, axis in
+                        zip(crop, ("width", "height", "width", "height")))
+            if box[0] == box[2] or box[1] == box[3]:
+                raise Unavailable("裁剪区域小于一个像素。")
+        found, pending = {}, []
+        for t in sorted(set(times)):
+            key = t, width, box
+            if key in self.cache:
+                self.cache.move_to_end(key)
+                found[t] = self.cache[key]
+            else:
+                pending.append(t)
+        while pending:
+            with self.container() as media:
+                for pts, frame in self._video(media, pending[0]):
+                    if pts < Fraction(str(pending[0])):
+                        continue
+                    if pts >= self.stop:
+                        raise Unavailable("所选时间之后没有作品画面。")
+                    image = frame.to_image()
+                    if box:
+                        image = image.crop(box)
+                    image.thumbnail((width, 1920))
+                    buf = BytesIO()
+                    image.save(buf, "JPEG", quality=94, subsampling=0)
+                    jpg = buf.getvalue()
+                    while pending and Fraction(str(pending[0])) <= pts:
+                        t = pending.pop(0)
+                        key = t, width, box
+                        found[t] = self.cache[key] = (dict(request=t, pts=frame.pts,
+                            time=seconds(pts), time_base=str(frame.time_base)), jpg)
+                        self.cached_bytes += len(jpg)
+                    while self.cached_bytes > 16 * 1024**2 or len(self.cache) > 64:
+                        self.cached_bytes -= len(self.cache.popitem(last=False)[1][1])
+                    if not pending or pending[0] - float(pts) > 3:
+                        break
+                else:
+                    raise Unavailable("所选时间之后没有可解码画面。")
+        return [found[t] for t in times]
+
+    def ocr(self, times, crop=None):
+        frames = self.frames(times, width=1920, crop=crop)
+        observations = {}
+        for meta, jpeg in frames:
+            key = meta["pts"], tuple(crop or ())
+            if key not in self.text_cache:
+                self.text_cache[key] = recognize(jpeg)
+                if len(self.text_cache) > 32:
+                    self.text_cache.popitem(last=False)
+            self.text_cache.move_to_end(key)
+            observations[meta["time"]] = self.text_cache[key]
+        return dict(frames=[meta for meta, _ in frames], crop=crop,
+                    lines=merge_lines(observations))
+
+    def _interval(self, media, start, end):
+        left, right = Fraction(str(start)), Fraction(str(end))
+        for pts, frame in self._video(media, start):
+            if pts >= right:
+                break
+            if pts >= left:
+                yield pts, frame
+
+    def inspect(self, start, end, *, ocr=True):
+        key = (start, end, ocr)
+        if self.preview and self.preview[0] == key:
+            return self.preview[1]
+        scan = self.scan(start, end)
+        targets = panel_times(scan)
+        with self.container() as media:
+            data, sheet = overview(self._panels(media, start, end, targets), ocr=ocr, count=len(targets))
+        self.source.finish_prefix()
+        result = dict(start=start, end=end, count=scan["count"], **data), sheet
+        self.preview = key, result
+        return result
+
+    def _panels(self, media, start, end, targets):
+        # Seek only once. A VFR gap can place several targets on the same real frame.
+        pending = iter(targets)
+        target = next(pending)
+        for pts, frame in self._interval(media, start, end):
+            time = seconds(pts)
+            if time < target:
+                continue
+            yield time, frame.to_ndarray(format="bgr24")
+            while target <= time:
+                target = next(pending, None)
+                if target is None:
+                    return
+
+    def motion(self, start, end, step=None):
+        self._window(start, end, 16)
+        if step is None:
+            # Adjacent samples retain fast zooms that optical flow loses at 100 ms.
+            step = 0.016 if end - start <= 2 else 0.1
+        if not (0.016 <= step <= 1 and end - start <= step * 160):
+            raise Unavailable("采样间隔应在 0.016–1 秒之间，一次最多 160 个间隔。")
+        with self.container() as media:
+            data = trajectory(self._samples(media, start, end, step))
+        if not data["pairs"]:
+            raise Unavailable("至少需要两个不同的采样帧，请扩大区间或减小采样间隔。")
+        return dict(start=start, end=end, step=step, **data)
+
+    def _samples(self, media, start, end, step):
+        next_time = Fraction(str(start))
+        stride = Fraction(str(step))
+        for pts, frame in self._interval(media, start, end):
+            if pts < next_time:
+                continue
+            next_time += ((pts - next_time) // stride + 1) * stride
+            ratio = min(1, 640 / max(frame.width, frame.height))
+            sample = frame.reformat(width=round(frame.width * ratio), height=round(frame.height * ratio),
+                                    format="gray")
+            yield seconds(pts), sample.to_ndarray()
+
+    def scan(self, start, end):
+        """Measure local change across all displayed frames, including bright UI."""
+        self._window(start, end, 16)
+        if self.timeline and (start, end) == (self.timeline["start"], self.timeline["end"]):
+            return self.timeline
+        stamps, changes, rows, brightness = [], [], [], []
+        prev = older = None
+        with self.container() as media:
+            for pts, frame in self._interval(media, start, end):
+                now = frame.reformat(width=320, height=180, format="gray").to_ndarray()
+                brightness.append(cv2.mean(now)[0])
+                mean = peak = coverage = 0
+                flash = False
+                if prev is not None:
+                    delta = cv2.absdiff(now, prev)
+                    # Include small changes (e.g. button presses), not only full-screen cuts.
+                    peak = delta.reshape(12, 15, 16, 20).mean(axis=(1, 3)).max()
+                    mean = delta.mean()
+                    coverage = np.count_nonzero(delta > 24) / delta.size
+                    score = float(0.5 * mean + 0.5 * peak)
+                    if score > 1:
+                        changes.append((score, pts))
+                    if older is not None and min(mean, rows[-1][1]) > 15:
+                        if cv2.absdiff(older, now).mean() < 0.25 * min(mean, rows[-1][1]):
+                            rows[-1][-1] = flash = True
+                sharpness = cv2.Laplacian(now, cv2.CV_32F).var()
+                rows.append([seconds(pts), mean, peak, coverage, sharpness, flash])
+                older, prev = prev, now
+                stamps.append(frame.pts)
+        if not stamps:
+            raise Unavailable("此时间段没有视频帧。")
+        peaks = []
+        for score, t in sorted(changes, reverse=True):
+            if all(abs(t - p["time"]) > 0.22 for p in peaks):
+                peaks.append(dict(time=math.floor(t * 1000000) / 1000000, change=round(score, 2)))
+                if len(peaks) == 12:
+                    break
+        gaps = np.diff(stamps)
+        self.timeline = dict(start=start, end=end, count=len(stamps), first_pts=stamps[0],
+                             last_pts=stamps[-1], time_base=self.meta["time_base"],
+                             origin=str(self.origin), min_step=int(gaps.min()) if gaps.size else None,
+                             max_step=int(gaps.max()) if gaps.size else None,
+                             changes=sorted(peaks, key=lambda p: p["time"]),
+                             scenes=scene_list(start, end, rows))
+        # A gradual flare can crest between two change peaks, without a sharp cut.
+        brightest = np.argmax(brightness)
+        if brightness[brightest] - np.median(brightness) >= 64:
+            self.timeline["highlight"] = rows[brightest][0]
+        return self.timeline
+
+    def audio(self, start, end):
+        """Use decoded sample timestamps to retain channel order and initial silence."""
+        self._window(start, end, 10)
+        with self.container() as media:
+            if not media.streams.audio:
+                raise Unavailable("没有音轨。")
+            stream = media.streams.audio[0]
+            rate, channels = stream.cctx.sample_rate, stream.cctx.channels
+            layout = stream.cctx.layout.name
+            first, last = round(rate * start), round(rate * end)
+            if last <= first:
+                raise Unavailable("音频区间短于一个采样点。")
+            pcm = np.zeros((last - first, channels), dtype="<i2")
+            convert = av.AudioResampler(format="s16", layout=layout, rate=rate)
+            if start > 0.25:
+                media.seek(int((start - 0.25 + float(self.origin)) / stream.time_base),
+                           stream=stream, backward=True)
+            written = 0
+            for packet in media.decode(stream):
+                if instant(packet, self.origin) >= end:
+                    break
+                for frame in convert.resample(packet):
+                    pos = round(instant(frame, self.origin) * rate)
+                    lo, hi = max(first, pos), min(last, pos + frame.samples)
+                    if lo < hi:
+                        samples = frame.to_ndarray().reshape(-1, channels)
+                        pcm[lo-first:hi-first] = samples[lo-pos:hi-pos]
+                        written += hi - lo
+        if not written:
+            raise Unavailable("此区间没有音频样本。")
+        data = BytesIO()
+        with wave.open(data, "wb") as wav:
+            wav.setparams((channels, 2, rate, 0, "NONE", ""))
+            wav.writeframes(pcm.tobytes())
+        return dict(start=first/rate, end=last/rate, rate=rate, channels=channels,
+                    samples_per_channel=last-first, decoded_samples=written), data.getvalue()

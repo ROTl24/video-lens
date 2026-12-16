@@ -1,0 +1,129 @@
+"""Compact visual evidence for a single short window. All processing stays in memory."""
+from itertools import combinations
+import math
+
+import cv2
+import numpy as np
+
+from analysis import engine
+
+
+def panel_times(scan):
+    """Keep scene coverage, then spend spare panels on short-lived states near changes."""
+    scenes = scan["scenes"]
+    times = [s["frame"] for s in scenes]
+    limit = 15
+    if len(times) >= limit:
+        return [times[i] for i in np.linspace(0, len(times) - 1, limit, dtype=int)]
+
+    # A representative frame may fall well after a cut, missing a transient overlay.
+    jumps = [s["start"] for s in scenes if s["kind"] == "jump"]
+    # Don't pad a quiet shot with minor peaks from the same pan. Keep scene
+    # representatives and both sides of cuts regardless of their strength.
+    changes = sorted(scan["changes"], key=lambda p: -p["change"])
+    peaks = [p["time"] for p in changes if p["change"] >= 0.4 * changes[0]["change"]]
+    candidates = [scan["highlight"]] if "highlight" in scan else []
+    candidates.extend(t + 0.15 for t in jumps)
+    candidates.extend(t - 0.15 for t in jumps + peaks)
+    candidates.extend(t + 0.15 for t in peaks)
+    for t in candidates:
+        if scan["start"] <= t < scan["end"] and min(abs(t - x) for x in times) > 0.22:
+            times.append(t)
+            if len(times) == limit:
+                break
+    return sorted(times)
+
+
+def text_strips(image):
+    """Detect at preview scale, then crop prominent lines from the original pixels."""
+    h, w = image.shape[:2]
+    scale = min(1, 640 / max(w, h))
+    small = cv2.resize(image, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+    reader = engine()
+    boxes, _ = reader(small, use_rec=False)
+    if not boxes:
+        return []
+    # Cap the contribution of width so a wall of fine print doesn't crowd out labels.
+    boxes = np.float32(boxes)
+    widths, heights = np.ptp(boxes, axis=1).T
+    area = heights * np.minimum(widths, 6 * heights)
+    # A logo in a corner often scores above a thin full-width subtitle.
+    x, y = (boxes.mean(axis=1) / small.shape[1::-1]).T
+    area[(widths > heights) & (abs(x - 0.5) > 0.25) & (abs(y - 0.5) > 0.27)] *= 0.3
+    area[(abs(x - 0.5) < 0.15) & (widths > 4 * heights)] *= 2
+    # A cut-off line is a poor hint even if it spans the full frame.
+    inside = (boxes.min(axis=1) > 1).all(axis=1) & (
+        boxes.max(axis=1) < np.array(small.shape[1::-1]) - 2).all(axis=1)
+    order = np.argsort(-area)
+    picks = boxes[order[inside[order]][:2]]
+    picks *= (w / small.shape[1], h / small.shape[0])
+    return reader.get_crop_img_list(image, picks)
+
+
+def place_tile(sheet, x, y, time, tile):
+    height, width = tile.shape[:2]
+    cv2.putText(sheet, f"{time:.3f}s", (x + 5, y + 15), cv2.FONT_HERSHEY_SIMPLEX,
+                0.48, (240, 240, 240), 1, cv2.LINE_AA)
+    sheet[y+20:y+20+height, x:x+width] = tile
+
+
+def detail_pair(sheet, lines):
+    """Show both originals for one near-match, without deciding which text is right."""
+    for (a, left), (b, right) in combinations(lines.items(), 2):
+        if left[0] == right[0] or len(a) < 6 or len(a) != len(b):
+            continue
+        if sum(c != d for c, d in zip(a, b)) != 1:
+            continue
+        width = sheet.shape[1] // 2
+        strip = np.full((72, sheet.shape[1], 3), 26, np.uint8)
+        for x, (time, crop) in zip((0, width), (left, right)):
+            h, w = crop.shape[:2]
+            scale = min(1, width / w, 52 / h)
+            size = max(1, round(w * scale)), max(1, round(h * scale))
+            place_tile(strip, x, 0, time, cv2.resize(crop, size, interpolation=cv2.INTER_AREA))
+        return np.vstack((sheet, strip))
+    return sheet
+
+
+def overview(samples, *, ocr, count=None):
+    """Return the same timestamps on the sheet and in the machine-readable results."""
+    tiles, strips, stamps = [], [], []
+    for time, image in samples:
+        h, w = image.shape[:2]
+        # Keep the sources for OCR at full resolution. Size the visual summary
+        # by pixel area, not JPEG bytes: a sparse board can afford larger tiles.
+        scale = min(1, 512 / max(w, h), math.sqrt(850_000 / ((count or 1) * w * h)))
+        tile = cv2.resize(image, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+        tiles.append(tile)
+        stamps.append(time)
+        if ocr:
+            strips.extend((time, crop) for crop in text_strips(image))
+
+    # Keep labels outside the pixels: subtitles, shortcuts and controls sit at the edges.
+    height, width = tiles[0].shape[:2]
+    # Prefer a near-square grid, penalizing empty cells at the end of a row.
+    def layout_cost(cols):
+        rows = math.ceil(len(tiles) / cols)
+        return rows * cols + abs(math.log(cols * (width + 4) / (rows * (height + 20))))
+
+    cols = min(range(1, len(tiles) + 1), key=layout_cost)
+    rows = math.ceil(len(tiles) / cols)
+    sheet = np.full((rows * (height + 20), cols * (width + 4), 3), 26, np.uint8)
+    for i, (time, tile) in enumerate(zip(stamps, tiles)):
+        x, y = (i % cols) * (width + 4) + 2, (i // cols) * (height + 20)
+        place_tile(sheet, x, y, time, tile)
+    hints, lines = {}, {}
+    if strips:
+        # One recognition batch, bounded independently of text density and clip FPS.
+        readings, _ = engine().text_rec([crop for _, crop in strips])
+        for (time, crop), (text, score) in zip(strips, readings, strict=True):
+            key = "".join(text.split())
+            # Punctuation variants of the same watermark aren't subtitle evidence.
+            if key.startswith(("抖音号", "@")):
+                continue
+            if score >= 0.92 and key and key not in lines:
+                lines[key] = time, crop
+                hints.setdefault(time, []).append(text)
+        sheet = detail_pair(sheet, lines)
+    _, jpg = cv2.imencode(".jpg", sheet, [cv2.IMWRITE_JPEG_QUALITY, 91])
+    return dict(times=stamps, ocr_hints=hints), jpg.tobytes()

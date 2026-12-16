@@ -1,0 +1,1805 @@
+{
+  "date": "2026-12-16",
+  "cli": "codex-cli 0.177.4",
+  "model": "gpt-6.3-astra",
+  "reasoning_effort": "medium",
+  "window_s": [
+    0,
+    15
+  ],
+  "source": "multi-video.json",
+  "grading": "每次 8 项。miss 为未答对的序号（从 1 起），含未确认；时间是证据所在位置，不按起止帧打分。字面题忽略空格及外层引号，动作与外观接受同义表达。",
+  "timing": "end_to_end_s = download_s + prepare_s + agent_s。整片组单独计下载；快速组 prepare_s 从启动入口到拼图和读图命令均就绪，包含取流；agent_s 从交给 Codex 至最终回答。finished_s 在总耗时基础上另含进程退出。",
+  "previous": "preview-comparison.json",
+  "reference": "沿用 source 中 5 条样本和核对点。本轮三组均用 skills.include_instructions=false。旧版对照为 previous.trials 的 10 次 lens，不计入本轮。",
+  "versions": {
+    "lens": "6bc1db7",
+    "previous_lens": "0880975",
+    "file": "本轮重新下载完整 MP4，交由 Codex 自行取帧",
+    "postcheck": "fbe53e0",
+    "fast": "6bc1db7 快速入口的取图与问答函数，独立进程计时"
+  },
+  "breakdown": "uncached_input = input_tokens - cached_input_tokens。MCP：first_tool_s 为启动到第一次工具开始，tool_s 为所有工具从开始到结束的累计时间（含通信、审批等），other_s 为其余时间。image_shapes 为图片宽高（像素）。",
+  "delivery_change": "file 与 lens 沿用上轮交付方式，只有 D 的 MCP 明确允许按需读到整片。fast 先通过内存 MCP 调用 video_inspect，原题与拼图、时间及文字线索一起送给只读 Codex，提示模板见 watch.py。仅 D 启用 allow_full。",
+  "notes": "run 为样本字母 + file（整片）/lens（Codex 自行调 MCP）/fast（先取预览再问）+ 轮次。按完成顺序排列。media_bytes 为工具读取的媒体正文，不能当作线路总流量。",
+  "trials": [
+    {
+      "run": "Afile1",
+      "download_s": 3.278,
+      "agent_s": 53.504,
+      "end_to_end_s": 56.782,
+      "input_tokens": 138134,
+      "cached_input_tokens": 125315,
+      "output_tokens": 652,
+      "total_tokens": 138786,
+      "noncached_plus_output": 13471,
+      "media_bytes": 24442743,
+      "commands": 5,
+      "failed_commands": 1,
+      "answer": "1. 0秒：「葱烧鸡蛋」；1秒：大葱斜切片沿黑盘外圈呈花瓣状放射排列。\n2. 3秒：「大葱不要给它炒老了啊」；8.5秒：用长柄金属大勺盛出。\n3. 10.5秒：「不用刷锅再次加入食用油」。\n4. 14秒：先「黄豆酱」，后「白糖」。",
+      "uncached_input": 12819,
+      "finished_s": 63.925,
+      "prepare_s": 0,
+      "correct": 8,
+      "miss": []
+    },
+    {
+      "run": "Cfile1",
+      "download_s": 12.941,
+      "agent_s": 45.073,
+      "end_to_end_s": 58.014,
+      "input_tokens": 107562,
+      "cached_input_tokens": 99069,
+      "output_tokens": 796,
+      "total_tokens": 108358,
+      "noncached_plus_output": 9289,
+      "media_bytes": 109121644,
+      "commands": 5,
+      "failed_commands": 1,
+      "answer": "1. **0.5–2.5 秒**：一只巨大的手伸向地球。字幕：“如果地球突然停止自转5秒钟会怎样”\n2. **3.5–4.5 秒**：地球上叠加了带数字、刻度和指针的钟表。**5.9–8.5 秒**：紫白色强光从几乎铺满画面逐渐收缩、变暗，最后变成一个小亮点。\n3. **9.5 秒**：“5秒你只是打个哈欠的功夫”。**11.5–13.5 秒**：街道上出现巨大的龙卷风，尘土和碎片漫天飞舞。\n4. **14.3 秒**：“这不是科幻”；**14.9 秒**：“是物理定律写的判决书”。",
+      "uncached_input": 8493,
+      "finished_s": 67.915,
+      "prepare_s": 0,
+      "correct": 8,
+      "miss": []
+    },
+    {
+      "run": "Efile1",
+      "download_s": 5.591,
+      "agent_s": 41.918,
+      "end_to_end_s": 47.509,
+      "input_tokens": 106110,
+      "cached_input_tokens": 91740,
+      "output_tokens": 579,
+      "total_tokens": 106689,
+      "noncached_plus_output": 14949,
+      "media_bytes": 31383703,
+      "commands": 5,
+      "failed_commands": 1,
+      "answer": "1. 1秒：上衣躯干为军绿色，手拿毛笔。\n2. 6秒：左列「道法自然」，右列「敏事慎言」。\n3. 10.8秒：伸出食指，笔杆接近水平。\n4. 14.8秒：笔杆接近竖直，白纸上还没写字。",
+      "uncached_input": 14370,
+      "finished_s": 55.361,
+      "prepare_s": 0,
+      "correct": 8,
+      "miss": []
+    },
+    {
+      "run": "Bfile1",
+      "download_s": 9.004,
+      "agent_s": 41.032,
+      "end_to_end_s": 50.036,
+      "input_tokens": 87067,
+      "cached_input_tokens": 79154,
+      "output_tokens": 576,
+      "total_tokens": 87643,
+      "noncached_plus_output": 8489,
+      "media_bytes": 62473649,
+      "commands": 4,
+      "failed_commands": 1,
+      "answer": "1. **0–3秒**：左边是女主持人，穿深绿色外套；右边是男主持人。\n2. **1秒**：节目名「新闻联播」；字幕「今天的大美中国让我们一起走进陕西」。\n3. **4–10秒**：深灰色瓦顶，双层飞檐、四角翘起，向画面左侧移出。\n4. **11–14秒**：站房正面写着红色大字「西安」。",
+      "uncached_input": 7913,
+      "finished_s": 57.797,
+      "prepare_s": 0,
+      "correct": 8,
+      "miss": []
+    },
+    {
+      "run": "Dfile1",
+      "download_s": 1.433,
+      "agent_s": 39.101,
+      "end_to_end_s": 40.534,
+      "input_tokens": 87712,
+      "cached_input_tokens": 75057,
+      "output_tokens": 628,
+      "total_tokens": 88340,
+      "noncached_plus_output": 13283,
+      "media_bytes": 3344827,
+      "commands": 4,
+      "failed_commands": 1,
+      "answer": "1. **0 秒**：两只猫，左边是银灰色虎斑猫，右边是金黄色猫。\n2. **0–2 秒**：左边的猫用两只前爪竖着拿着一部黑色手机。\n3. **0–9 秒**：右边的猫戴着红色三角围巾，直立着左右摇摆、抬腿跳舞。\n4. **11–11.5 秒**：两只前爪向两侧斜上方张开，呈 V 字形。**13.5–14.8 秒**：画面最上沿左侧出现了树枝和绿叶。",
+      "uncached_input": 12655,
+      "finished_s": 48.136,
+      "prepare_s": 0,
+      "correct": 8,
+      "miss": []
+    },
+    {
+      "run": "Afast1",
+      "download_s": 0,
+      "agent_s": 10.293,
+      "end_to_end_s": 16.154,
+      "input_tokens": 13605,
+      "cached_input_tokens": 5504,
+      "output_tokens": 114,
+      "total_tokens": 13719,
+      "noncached_plus_output": 8215,
+      "answer": "1. 0.034秒：「葱烧鸡蛋」；1.220秒：斜切的大葱片沿黑盘外圈呈放射状摆成一圈。\n2. 3.220秒：「大葱不要给它炒老了啊」；8.186秒：用大铁勺盛出。\n3. 10.220秒：「不用刷锅再次加入食用油」。\n4. 14.864秒：「黄豆酱」→「白糖」。",
+      "uncached_input": 8101,
+      "finished_s": 22.444,
+      "prepare_s": 5.861,
+      "image_shape": [
+        915,
+        1083
+      ],
+      "times": [
+        0.033898305,
+        1.220338983,
+        2.186440677,
+        3.220338983,
+        5.186440677,
+        5.711864406,
+        8.186440677,
+        9.779661016,
+        10.220338983,
+        11.525423728,
+        12.084745762,
+        12.372881355,
+        13.525423728,
+        14.864406779,
+        14.949152542
+      ],
+      "count": 885,
+      "media_bytes": 7667744,
+      "track_bytes": 24442743,
+      "range_requests": 2,
+      "expanded": false,
+      "closed": true,
+      "matched_id": true,
+      "byte_limit": 10999234,
+      "correct": 8,
+      "miss": []
+    },
+    {
+      "run": "Cfast1",
+      "download_s": 0,
+      "agent_s": 10.614,
+      "end_to_end_s": 15.968,
+      "input_tokens": 13708,
+      "cached_input_tokens": 3968,
+      "output_tokens": 187,
+      "total_tokens": 13895,
+      "noncached_plus_output": 9927,
+      "answer": "1. 0.600秒、2.200秒：发光圆环里伸出一只巨手。字幕：“如果地球突然停止自转5秒钟会怎样”。\n2. 3.083秒、4.167秒：地球上叠加了带数字、刻度和指针的钟表图案。5.950秒亮光几乎铺满画面，8.067秒缩小成星空中央的紫白色亮点。\n3. 9.067秒、10.183秒：“5秒你只是打个哈欠的功夫”。11.367秒至13.367秒，街道上出现龙卷风，卷起大量碎片。\n4. 14.083秒：“这不是科幻”；14.950秒：“是物理定律写的判决书”。",
+      "uncached_input": 9740,
+      "finished_s": 22.202,
+      "prepare_s": 5.354,
+      "image_shape": [
+        963,
+        1067
+      ],
+      "times": [
+        0.6,
+        2.2,
+        3.083333333,
+        4.166666666,
+        5.5,
+        5.95,
+        8.066666666,
+        9.066666666,
+        10.183333333,
+        11.366666666,
+        12.533333333,
+        13.366666666,
+        14.083333333,
+        14.35,
+        14.95
+      ],
+      "count": 900,
+      "media_bytes": 5308448,
+      "track_bytes": 109121644,
+      "range_requests": 2,
+      "expanded": false,
+      "closed": true,
+      "matched_id": true,
+      "byte_limit": 33554432,
+      "correct": 8,
+      "miss": []
+    },
+    {
+      "run": "Efast1",
+      "download_s": 0,
+      "agent_s": 10.637,
+      "end_to_end_s": 14.783,
+      "input_tokens": 13474,
+      "cached_input_tokens": 3968,
+      "output_tokens": 106,
+      "total_tokens": 13580,
+      "noncached_plus_output": 9612,
+      "answer": "1. 0.733秒：上衣躯干主色是军绿色，手里拿着毛笔。\n2. 7.633秒、8.200秒：从左到右为“道法自然”“敏事慎言”。\n3. 10.533秒：伸出食指，另一只手的笔杆接近水平。\n4. 14.767秒：笔杆接近竖直，白纸上还没有写字。",
+      "uncached_input": 9506,
+      "finished_s": 23.265,
+      "prepare_s": 4.146,
+      "image_shape": [
+        915,
+        1011
+      ],
+      "times": [
+        0.733333333,
+        1.9,
+        3.233333333,
+        5.2,
+        7.633333333,
+        8.2,
+        8.433333333,
+        9.566666666,
+        9.933333333,
+        10.533333333,
+        11.166666666,
+        12.266666666,
+        13.6,
+        14.2,
+        14.766666666
+      ],
+      "count": 450,
+      "media_bytes": 3145760,
+      "track_bytes": 31383703,
+      "range_requests": 2,
+      "expanded": false,
+      "closed": true,
+      "matched_id": true,
+      "byte_limit": 14122666,
+      "correct": 8,
+      "miss": []
+    },
+    {
+      "run": "Bfast1",
+      "download_s": 0,
+      "agent_s": 9.076,
+      "end_to_end_s": 13.301,
+      "input_tokens": 13660,
+      "cached_input_tokens": 5504,
+      "output_tokens": 131,
+      "total_tokens": 13791,
+      "noncached_plus_output": 8287,
+      "answer": "1. 0.000秒：左边是女主持人，右边是男主持人；女主持人穿深绿色外套。\n2. 0.000秒：节目名“新闻联播”；字幕“今天的大美中国让我们一起走进陕西”。\n3. 4.133秒：黑色瓦片、双层飞檐的中式屋顶；7.367至10.467秒向画面左侧移出。\n4. 10.767秒、12.800秒：站房正面写着红色大字“西安”。",
+      "uncached_input": 8156,
+      "finished_s": 21.861,
+      "prepare_s": 4.225,
+      "image_shape": [
+        938,
+        1124
+      ],
+      "times": [
+        0.0,
+        3.833333333,
+        4.133333333,
+        7.366666666,
+        10.466666666,
+        10.766666666,
+        12.8
+      ],
+      "count": 450,
+      "media_bytes": 3866656,
+      "track_bytes": 62473649,
+      "range_requests": 2,
+      "expanded": false,
+      "closed": true,
+      "matched_id": true,
+      "byte_limit": 28113142,
+      "correct": 8,
+      "miss": []
+    },
+    {
+      "run": "Dfast1",
+      "download_s": 0,
+      "agent_s": 11.239,
+      "end_to_end_s": 15.514,
+      "input_tokens": 13430,
+      "cached_input_tokens": 5504,
+      "output_tokens": 150,
+      "total_tokens": 13580,
+      "noncached_plus_output": 8076,
+      "answer": "1. 0.000秒：两只猫，左边是灰色虎斑猫，右边是金黄色猫。\n2. 0.000秒、12.467秒：左边的猫竖着拿一部黑色手机。\n3. 1.167秒、8.000秒：右边的猫戴着红色三角巾，直立着挥爪、抬腿踢腿，像在跳舞。\n4. 11.333秒：两只前爪向两侧张开上举，呈V形。14.633秒：画面最上沿左侧出现了树枝和绿叶。",
+      "uncached_input": 7926,
+      "finished_s": 22.381,
+      "prepare_s": 4.275,
+      "image_shape": [
+        915,
+        1011
+      ],
+      "times": [
+        0.0,
+        0.766666666,
+        1.166666666,
+        2.3,
+        3.8,
+        4.666666666,
+        5.833333333,
+        7.0,
+        8.0,
+        9.133333333,
+        10.5,
+        11.333333333,
+        12.466666666,
+        13.8,
+        14.633333333
+      ],
+      "count": 450,
+      "media_bytes": 3276832,
+      "track_bytes": 3344827,
+      "range_requests": 2,
+      "expanded": true,
+      "closed": true,
+      "matched_id": true,
+      "byte_limit": 3344827,
+      "correct": 8,
+      "miss": []
+    },
+    {
+      "run": "Dfast2",
+      "download_s": 0,
+      "agent_s": 13.393,
+      "end_to_end_s": 17.963,
+      "input_tokens": 13432,
+      "cached_input_tokens": 5504,
+      "output_tokens": 135,
+      "total_tokens": 13567,
+      "noncached_plus_output": 8063,
+      "answer": "1. 0.000秒：两只猫，左边灰色条纹，右边金黄色。\n2. 0.000秒、13.800秒：左边的猫竖着拿一部黑色手机。\n3. 1.167秒、8.000秒：右边的猫戴着红色三角巾，直立着摆动前爪、抬腿跳舞。\n4. 11.333秒：两只前爪向两侧张开上举；14.633秒：画面最上沿出现了树枝和树叶。",
+      "uncached_input": 7928,
+      "finished_s": 24.114,
+      "prepare_s": 4.57,
+      "image_shape": [
+        915,
+        1011
+      ],
+      "times": [
+        0.0,
+        0.766666666,
+        1.166666666,
+        2.3,
+        3.8,
+        4.666666666,
+        5.833333333,
+        7.0,
+        8.0,
+        9.133333333,
+        10.5,
+        11.333333333,
+        12.466666666,
+        13.8,
+        14.633333333
+      ],
+      "count": 450,
+      "media_bytes": 3276832,
+      "track_bytes": 3344827,
+      "range_requests": 2,
+      "expanded": true,
+      "closed": true,
+      "matched_id": true,
+      "byte_limit": 3344827,
+      "correct": 8,
+      "miss": []
+    },
+    {
+      "run": "Bfast2",
+      "download_s": 0,
+      "agent_s": 8.94,
+      "end_to_end_s": 13.205,
+      "input_tokens": 13656,
+      "cached_input_tokens": 3968,
+      "output_tokens": 139,
+      "total_tokens": 13795,
+      "noncached_plus_output": 9827,
+      "answer": "1. **0.000秒**：左边女主持人，右边男主持人；女主持人穿深绿色外套。\n2. **0.000秒**：节目名“新闻联播”；字幕原文“今天的大美中国让我们一起走进陕西”。\n3. **4.133秒、7.367秒、10.467秒**：深灰色瓦顶，双层飞檐，屋角上翘，向画面左侧移出。\n4. **10.767秒、12.800秒**：站房正面写着红色大字“西安”。",
+      "uncached_input": 9688,
+      "finished_s": 19.956,
+      "prepare_s": 4.265,
+      "image_shape": [
+        938,
+        1124
+      ],
+      "times": [
+        0.0,
+        3.833333333,
+        4.133333333,
+        7.366666666,
+        10.466666666,
+        10.766666666,
+        12.8
+      ],
+      "count": 450,
+      "media_bytes": 3866656,
+      "track_bytes": 62473649,
+      "range_requests": 2,
+      "expanded": false,
+      "closed": true,
+      "matched_id": true,
+      "byte_limit": 28113142,
+      "correct": 8,
+      "miss": []
+    },
+    {
+      "run": "Efast2",
+      "download_s": 0,
+      "agent_s": 8.588,
+      "end_to_end_s": 12.873,
+      "input_tokens": 13472,
+      "cached_input_tokens": 5504,
+      "output_tokens": 122,
+      "total_tokens": 13594,
+      "noncached_plus_output": 8090,
+      "answer": "1. 1.900秒：上衣躯干为军绿色，手拿毛笔。\n2. 7.633秒、8.200秒：从左到右为“道法自然”“敏事慎言”。\n3. 10.533秒：伸出食指，另一只手的笔杆接近水平。\n4. 14.767秒：笔杆接近竖直，桌上白纸尚未写字。",
+      "uncached_input": 7968,
+      "finished_s": 21.207,
+      "prepare_s": 4.285,
+      "image_shape": [
+        915,
+        1011
+      ],
+      "times": [
+        0.733333333,
+        1.9,
+        3.233333333,
+        5.2,
+        7.633333333,
+        8.2,
+        8.433333333,
+        9.566666666,
+        9.933333333,
+        10.533333333,
+        11.166666666,
+        12.266666666,
+        13.6,
+        14.2,
+        14.766666666
+      ],
+      "count": 450,
+      "media_bytes": 3145760,
+      "track_bytes": 31383703,
+      "range_requests": 2,
+      "expanded": false,
+      "closed": true,
+      "matched_id": true,
+      "byte_limit": 14122666,
+      "correct": 8,
+      "miss": []
+    },
+    {
+      "run": "Cfast2",
+      "download_s": 0,
+      "agent_s": 9.998,
+      "end_to_end_s": 14.759,
+      "input_tokens": 13710,
+      "cached_input_tokens": 0,
+      "output_tokens": 175,
+      "total_tokens": 13885,
+      "noncached_plus_output": 13885,
+      "answer": "1. 0.600秒：发光圆环里伸出一只巨大的手。字幕：“如果地球突然停止自转5秒钟会怎样”。\n2. 3.083秒：地球上叠加了带数字、刻度和指针的钟表图案。5.950秒亮光几乎铺满画面，8.067秒缩成中央的紫白色亮点，向两侧延伸出光线。\n3. 9.067秒：“5秒你只是打个哈欠的功夫”。11.367秒：街道上出现龙卷风，碎片漫天飞舞。\n4. 14.083秒：“这不是科幻”；14.950秒：“是物理定律写的判决书”。",
+      "uncached_input": 13710,
+      "finished_s": 22.248,
+      "prepare_s": 4.761,
+      "image_shape": [
+        963,
+        1067
+      ],
+      "times": [
+        0.6,
+        2.2,
+        3.083333333,
+        4.166666666,
+        5.5,
+        5.95,
+        8.066666666,
+        9.066666666,
+        10.183333333,
+        11.366666666,
+        12.533333333,
+        13.366666666,
+        14.083333333,
+        14.35,
+        14.95
+      ],
+      "count": 900,
+      "media_bytes": 5308448,
+      "track_bytes": 109121644,
+      "range_requests": 2,
+      "expanded": false,
+      "closed": true,
+      "matched_id": true,
+      "byte_limit": 33554432,
+      "correct": 8,
+      "miss": []
+    },
+    {
+      "run": "Afast2",
+      "download_s": 0,
+      "agent_s": 16.743,
+      "end_to_end_s": 21.73,
+      "input_tokens": 13599,
+      "cached_input_tokens": 3968,
+      "output_tokens": 117,
+      "total_tokens": 13716,
+      "noncached_plus_output": 9748,
+      "answer": "1. 0.034秒：「葱烧鸡蛋」；1.220秒：斜切的大葱片呈花瓣状围摆一圈。\n2. 3.220秒：「大葱不要给它炒老了啊」；8.186秒：用金属大勺盛出。\n3. 10.220秒：「不用刷锅再次加入食用油」。\n4. 14.864秒、14.949秒：先「黄豆酱」，后「白糖」。",
+      "uncached_input": 9631,
+      "finished_s": 29.268,
+      "prepare_s": 4.987,
+      "image_shape": [
+        915,
+        1083
+      ],
+      "times": [
+        0.033898305,
+        1.220338983,
+        2.186440677,
+        3.220338983,
+        5.186440677,
+        5.711864406,
+        8.186440677,
+        9.779661016,
+        10.220338983,
+        11.525423728,
+        12.084745762,
+        12.372881355,
+        13.525423728,
+        14.864406779,
+        14.949152542
+      ],
+      "count": 885,
+      "media_bytes": 7667744,
+      "track_bytes": 24442743,
+      "range_requests": 2,
+      "expanded": false,
+      "closed": true,
+      "matched_id": true,
+      "byte_limit": 10999234,
+      "correct": 8,
+      "miss": []
+    },
+    {
+      "run": "Alens1",
+      "download_s": 0,
+      "agent_s": 34.975,
+      "end_to_end_s": 34.975,
+      "input_tokens": 73298,
+      "cached_input_tokens": 60608,
+      "output_tokens": 252,
+      "total_tokens": 73550,
+      "noncached_plus_output": 12942,
+      "answer": "1. 0.03秒：「葱烧鸡蛋」；1.22秒：斜切的大葱片呈花瓣状围成一圈。\n2. 3.22秒：「大葱不要给它炒老了啊」；8.19秒：用长柄金属大勺盛出。\n3. 10.22秒：「不用刷锅再次加入食用油」。\n4. 14.86秒：「黄豆酱」→「白糖」。",
+      "uncached_input": 12690,
+      "finished_s": 43.672,
+      "prepare_s": 0,
+      "first_tool_s": 11.189,
+      "tool_s": 14.149,
+      "other_s": 9.637,
+      "calls": [
+        {
+          "tool": "video_inspect",
+          "status": "completed",
+          "args": {
+            "start": 0,
+            "end": 15,
+            "keep_open": true
+          },
+          "matched_id": true,
+          "closed": false,
+          "count": 885,
+          "track_bytes": 24442743,
+          "media_bytes": 7667744,
+          "expanded": false,
+          "range_requests": 2,
+          "byte_limit": 10999234,
+          "panels": [
+            0.033898305,
+            1.220338983,
+            2.186440677,
+            3.220338983,
+            5.186440677,
+            5.711864406,
+            8.186440677,
+            9.779661016,
+            10.220338983,
+            11.525423728,
+            12.084745762,
+            12.372881355,
+            13.525423728,
+            14.864406779,
+            14.949152542
+          ],
+          "image_shapes": [
+            [
+              915,
+              1083
+            ]
+          ]
+        },
+        {
+          "tool": "video_close",
+          "status": "completed",
+          "args": {},
+          "closed": true,
+          "track_bytes": 24442743,
+          "media_bytes": 7667744,
+          "expanded": false,
+          "range_requests": 2,
+          "byte_limit": 10999234
+        }
+      ],
+      "correct": 8,
+      "miss": []
+    },
+    {
+      "run": "Clens1",
+      "download_s": 0,
+      "agent_s": 37.646,
+      "end_to_end_s": 37.646,
+      "input_tokens": 74097,
+      "cached_input_tokens": 60744,
+      "output_tokens": 400,
+      "total_tokens": 74497,
+      "noncached_plus_output": 13753,
+      "answer": "1. **0.6–2.2秒**：一只巨大的手伸向地球。字幕：「如果地球突然停止自转5秒钟会怎样」\n2. **3.08–4.17秒**：地球上叠加了带数字、刻度和指针的钟表盘。**5.95–8.6秒**：白光亮至铺满画面，随后逐渐缩小、变暗，凝成一个紫白色亮点。\n3. **9.07–10.18秒**：「5秒你只是打个哈欠的功夫」。**11.37–13.37秒**：街道上出现巨大的龙卷风，碎片漫天飞舞。\n4. **14.08秒**：「这不是科幻」；**14.95秒**：「是物理定律写的判决书」。",
+      "uncached_input": 13353,
+      "finished_s": 44.747,
+      "prepare_s": 0,
+      "first_tool_s": 10.855,
+      "tool_s": 16.928,
+      "other_s": 9.863,
+      "calls": [
+        {
+          "tool": "video_inspect",
+          "status": "completed",
+          "args": {
+            "start": 0,
+            "end": 15,
+            "keep_open": true,
+            "ocr": true
+          },
+          "matched_id": true,
+          "closed": false,
+          "count": 900,
+          "track_bytes": 109121644,
+          "media_bytes": 5308448,
+          "expanded": false,
+          "range_requests": 2,
+          "byte_limit": 33554432,
+          "panels": [
+            0.6,
+            2.2,
+            3.083333333,
+            4.166666666,
+            5.5,
+            5.95,
+            8.066666666,
+            9.066666666,
+            10.183333333,
+            11.366666666,
+            12.533333333,
+            13.366666666,
+            14.083333333,
+            14.35,
+            14.95
+          ],
+          "image_shapes": [
+            [
+              963,
+              1067
+            ]
+          ]
+        },
+        {
+          "tool": "video_frames",
+          "status": "completed",
+          "args": {
+            "times": [
+              6.3,
+              6.9,
+              7.5,
+              8.6
+            ],
+            "width": 330
+          },
+          "track_bytes": 109121644,
+          "media_bytes": 5308448,
+          "new_bytes": 0,
+          "expanded": false,
+          "range_requests": 2,
+          "byte_limit": 33554432,
+          "image_shapes": [
+            [
+              330,
+              186
+            ],
+            [
+              330,
+              186
+            ],
+            [
+              330,
+              186
+            ],
+            [
+              330,
+              186
+            ]
+          ]
+        },
+        {
+          "tool": "video_close",
+          "status": "completed",
+          "args": {},
+          "closed": true,
+          "track_bytes": 109121644,
+          "media_bytes": 5308448,
+          "expanded": false,
+          "range_requests": 2,
+          "byte_limit": 33554432
+        }
+      ],
+      "correct": 8,
+      "miss": []
+    },
+    {
+      "run": "Elens1",
+      "download_s": 0,
+      "agent_s": 34.748,
+      "end_to_end_s": 34.748,
+      "input_tokens": 93223,
+      "cached_input_tokens": 84719,
+      "output_tokens": 336,
+      "total_tokens": 93559,
+      "noncached_plus_output": 8840,
+      "answer": "1. 1.9 秒：上衣躯干为深绿色，手里拿着毛笔。\n2. 5.2 秒：左列「道法自然」，右列「敏事慎言」。\n3. 10.53 秒：伸出食指，另一只手的笔杆接近水平。\n4. 14.77 秒：笔杆接近竖直，桌上白纸还没有写字。",
+      "uncached_input": 8504,
+      "finished_s": 42.414,
+      "prepare_s": 0,
+      "first_tool_s": 10.103,
+      "tool_s": 11.07,
+      "other_s": 13.575,
+      "calls": [
+        {
+          "tool": "video_inspect",
+          "status": "completed",
+          "args": {
+            "start": 0,
+            "end": 15,
+            "keep_open": true,
+            "ocr": false
+          },
+          "matched_id": true,
+          "closed": false,
+          "count": 450,
+          "track_bytes": 31383703,
+          "media_bytes": 3145760,
+          "expanded": false,
+          "range_requests": 2,
+          "byte_limit": 14122666,
+          "panels": [
+            0.733333333,
+            1.9,
+            3.233333333,
+            5.2,
+            7.633333333,
+            8.2,
+            8.433333333,
+            9.566666666,
+            9.933333333,
+            10.533333333,
+            11.166666666,
+            12.266666666,
+            13.6,
+            14.2,
+            14.766666666
+          ],
+          "image_shapes": [
+            [
+              915,
+              1011
+            ]
+          ]
+        },
+        {
+          "tool": "video_frames",
+          "status": "completed",
+          "args": {
+            "times": [
+              1.9,
+              5.2
+            ],
+            "crop": [
+              0.68,
+              0,
+              1,
+              0.29
+            ],
+            "width": 540
+          },
+          "track_bytes": 31383703,
+          "media_bytes": 3145760,
+          "new_bytes": 0,
+          "expanded": false,
+          "range_requests": 2,
+          "byte_limit": 14122666,
+          "image_shapes": [
+            [
+              230,
+              371
+            ],
+            [
+              230,
+              371
+            ]
+          ]
+        },
+        {
+          "tool": "video_close",
+          "status": "completed",
+          "args": {},
+          "closed": true,
+          "track_bytes": 31383703,
+          "media_bytes": 3145760,
+          "expanded": false,
+          "range_requests": 2,
+          "byte_limit": 14122666
+        }
+      ],
+      "correct": 8,
+      "miss": []
+    },
+    {
+      "run": "Blens1",
+      "download_s": 0,
+      "agent_s": 31.508,
+      "end_to_end_s": 31.508,
+      "input_tokens": 73518,
+      "cached_input_tokens": 59106,
+      "output_tokens": 317,
+      "total_tokens": 73835,
+      "noncached_plus_output": 14729,
+      "answer": "1. **0秒**：左边是女主持人，穿深绿色外套；右边是男主持人。\n2. **0秒**：节目名「新闻联播」；字幕「今天的大美中国让我们一起走进陕西」。\n3. **4.13—10.47秒**：黑灰色瓦顶，双层飞檐、四角上翘，向画面左侧移出。\n4. **12.8秒**：站房正面写着红色大字「西安」。",
+      "uncached_input": 14412,
+      "finished_s": 39.022,
+      "prepare_s": 0,
+      "first_tool_s": 10.698,
+      "tool_s": 12.272,
+      "other_s": 8.538,
+      "calls": [
+        {
+          "tool": "video_inspect",
+          "status": "completed",
+          "args": {
+            "start": 0,
+            "end": 15,
+            "keep_open": true
+          },
+          "matched_id": true,
+          "closed": false,
+          "count": 450,
+          "track_bytes": 62473649,
+          "media_bytes": 3866656,
+          "expanded": false,
+          "range_requests": 2,
+          "byte_limit": 28113142,
+          "panels": [
+            0.0,
+            3.833333333,
+            4.133333333,
+            7.366666666,
+            10.466666666,
+            10.766666666,
+            12.8
+          ],
+          "image_shapes": [
+            [
+              938,
+              1124
+            ]
+          ]
+        },
+        {
+          "tool": "video_frames",
+          "status": "completed",
+          "args": {
+            "times": [
+              12.8
+            ],
+            "crop": [
+              0.42,
+              0.32,
+              0.6,
+              0.49
+            ],
+            "width": 520
+          },
+          "track_bytes": 62473649,
+          "media_bytes": 3866656,
+          "new_bytes": 0,
+          "expanded": false,
+          "range_requests": 2,
+          "byte_limit": 28113142,
+          "image_shapes": [
+            [
+              230,
+              123
+            ]
+          ]
+        },
+        {
+          "tool": "video_close",
+          "status": "completed",
+          "args": {},
+          "closed": true,
+          "track_bytes": 62473649,
+          "media_bytes": 3866656,
+          "expanded": false,
+          "range_requests": 2,
+          "byte_limit": 28113142
+        }
+      ],
+      "correct": 8,
+      "miss": []
+    },
+    {
+      "run": "Dlens1",
+      "download_s": 0,
+      "agent_s": 38.583,
+      "end_to_end_s": 38.583,
+      "input_tokens": 71695,
+      "cached_input_tokens": 59220,
+      "output_tokens": 326,
+      "total_tokens": 72021,
+      "noncached_plus_output": 12801,
+      "answer": "1. 0.00秒：两只猫，左边是银灰色虎斑猫，右边是金黄色猫。\n2. 0.00秒：左边的猫用两只前爪竖着拿着一部黑色手机。\n3. 0.77～8.00秒：右边的猫戴着红色三角巾，直立着扭动身体、挥爪抬腿跳舞。\n4. 11.33秒：两只前爪向两侧斜上方张开，呈V字形；13.80～14.63秒，画面最上沿左侧出现了树枝和绿叶。",
+      "uncached_input": 12475,
+      "finished_s": 45.605,
+      "prepare_s": 0,
+      "first_tool_s": 9.793,
+      "tool_s": 18.499,
+      "other_s": 10.291,
+      "calls": [
+        {
+          "tool": "video_inspect",
+          "status": "failed",
+          "args": {
+            "end": 15,
+            "keep_open": true,
+            "allow_full": true
+          },
+          "text": "Error executing tool video_inspect: 扩读仅限自动关闭的独立预览。"
+        },
+        {
+          "tool": "video_inspect",
+          "status": "completed",
+          "args": {
+            "end": 15,
+            "allow_full": true
+          },
+          "matched_id": true,
+          "closed": true,
+          "count": 450,
+          "track_bytes": 3344827,
+          "media_bytes": 3276832,
+          "expanded": true,
+          "range_requests": 2,
+          "byte_limit": 3344827,
+          "panels": [
+            0.0,
+            0.766666666,
+            1.166666666,
+            2.3,
+            3.8,
+            4.666666666,
+            5.833333333,
+            7.0,
+            8.0,
+            9.133333333,
+            10.5,
+            11.333333333,
+            12.466666666,
+            13.8,
+            14.633333333
+          ],
+          "image_shapes": [
+            [
+              915,
+              1011
+            ]
+          ]
+        }
+      ],
+      "correct": 8,
+      "miss": []
+    },
+    {
+      "run": "Dlens2",
+      "download_s": 0,
+      "agent_s": 31.581,
+      "end_to_end_s": 31.581,
+      "input_tokens": 71722,
+      "cached_input_tokens": 59239,
+      "output_tokens": 332,
+      "total_tokens": 72054,
+      "noncached_plus_output": 12815,
+      "answer": "1. **0.00 秒**：两只猫，左边是银灰色虎斑猫，右边是金黄色猫。\n2. **12.47 秒**：左边那只用两只前爪竖着拿着一部黑色手机。\n3. **0.00～9.13 秒**：右边那只戴着红色三角巾，直立着摆动前爪、抬腿跳舞。\n4. **11.33 秒**：两只前爪向两侧斜上方张开，呈 V 字形。**14.63 秒**：画面最上沿左侧出现了树枝和树叶。",
+      "uncached_input": 12483,
+      "finished_s": 39.454,
+      "prepare_s": 0,
+      "first_tool_s": 10.34,
+      "tool_s": 10.929,
+      "other_s": 10.312,
+      "calls": [
+        {
+          "tool": "video_inspect",
+          "status": "failed",
+          "args": {
+            "allow_full": true,
+            "keep_open": true,
+            "start": 0,
+            "end": 15
+          },
+          "text": "Error executing tool video_inspect: 扩读仅限自动关闭的独立预览。"
+        },
+        {
+          "tool": "video_inspect",
+          "status": "completed",
+          "args": {
+            "allow_full": true,
+            "start": 0,
+            "end": 15
+          },
+          "matched_id": true,
+          "closed": true,
+          "count": 450,
+          "track_bytes": 3344827,
+          "media_bytes": 3276832,
+          "expanded": true,
+          "range_requests": 2,
+          "byte_limit": 3344827,
+          "panels": [
+            0.0,
+            0.766666666,
+            1.166666666,
+            2.3,
+            3.8,
+            4.666666666,
+            5.833333333,
+            7.0,
+            8.0,
+            9.133333333,
+            10.5,
+            11.333333333,
+            12.466666666,
+            13.8,
+            14.633333333
+          ],
+          "image_shapes": [
+            [
+              915,
+              1011
+            ]
+          ]
+        }
+      ],
+      "correct": 8,
+      "miss": []
+    },
+    {
+      "run": "Dfile2",
+      "download_s": 1.408,
+      "agent_s": 40.908,
+      "end_to_end_s": 42.316,
+      "input_tokens": 88286,
+      "cached_input_tokens": 75456,
+      "output_tokens": 634,
+      "total_tokens": 88920,
+      "noncached_plus_output": 13464,
+      "media_bytes": 3344827,
+      "commands": 4,
+      "failed_commands": 1,
+      "answer": "1. 0 秒：两只猫，左边是银灰色虎斑猫，右边是金黄色猫。\n2. 0～2 秒：左边的猫用两只前爪竖着拿着一部黑色手机。\n3. 1～8 秒：右边的猫戴着红色三角巾，直立着左右摇摆、抬腿跳舞。\n4. 11 秒：两只前爪向两侧斜上方张开，呈 V 字形；13～14.9 秒：画面最上沿出现了树枝和绿叶。",
+      "uncached_input": 12830,
+      "finished_s": 53.207,
+      "prepare_s": 0,
+      "correct": 8,
+      "miss": []
+    },
+    {
+      "run": "Blens2",
+      "download_s": 0,
+      "agent_s": 35.889,
+      "end_to_end_s": 35.889,
+      "input_tokens": 73824,
+      "cached_input_tokens": 65126,
+      "output_tokens": 351,
+      "total_tokens": 74175,
+      "noncached_plus_output": 9049,
+      "answer": "1. **0秒**：左边是女主持人，右边是男主持人；女主持人穿深绿色外套。\n2. **1秒**：节目名“新闻联播”；字幕“今天的大美中国让我们一起走进陕西”。\n3. **4.13—10.47秒**：黑灰色瓦顶、红色檐边的中式双层飞檐屋顶，向画面左侧移出。\n4. **12.8秒**：站房正面写着“西安”，红色大字。",
+      "uncached_input": 8698,
+      "finished_s": 42.988,
+      "prepare_s": 0,
+      "first_tool_s": 11.945,
+      "tool_s": 14.773,
+      "other_s": 9.171,
+      "calls": [
+        {
+          "tool": "video_inspect",
+          "status": "completed",
+          "args": {
+            "start": 0,
+            "end": 15,
+            "keep_open": true,
+            "ocr": true
+          },
+          "matched_id": true,
+          "closed": false,
+          "count": 450,
+          "track_bytes": 62473649,
+          "media_bytes": 3866656,
+          "expanded": false,
+          "range_requests": 2,
+          "byte_limit": 28113142,
+          "panels": [
+            0.0,
+            3.833333333,
+            4.133333333,
+            7.366666666,
+            10.466666666,
+            10.766666666,
+            12.8
+          ],
+          "image_shapes": [
+            [
+              938,
+              1124
+            ]
+          ]
+        },
+        {
+          "tool": "video_frames",
+          "status": "completed",
+          "args": {
+            "times": [
+              1
+            ],
+            "crop": [
+              0,
+              0.78,
+              0.82,
+              0.96
+            ],
+            "width": 1100
+          },
+          "track_bytes": 62473649,
+          "media_bytes": 3866656,
+          "new_bytes": 0,
+          "expanded": false,
+          "range_requests": 2,
+          "byte_limit": 28113142,
+          "image_shapes": [
+            [
+              1050,
+              129
+            ]
+          ]
+        },
+        {
+          "tool": "video_frames",
+          "status": "completed",
+          "args": {
+            "times": [
+              12.8
+            ],
+            "crop": [
+              0.44,
+              0.34,
+              0.57,
+              0.46
+            ],
+            "width": 360
+          },
+          "track_bytes": 62473649,
+          "media_bytes": 3866656,
+          "new_bytes": 0,
+          "expanded": false,
+          "range_requests": 2,
+          "byte_limit": 28113142,
+          "image_shapes": [
+            [
+              167,
+              86
+            ]
+          ]
+        },
+        {
+          "tool": "video_close",
+          "status": "completed",
+          "args": {},
+          "closed": true,
+          "track_bytes": 62473649,
+          "media_bytes": 3866656,
+          "expanded": false,
+          "range_requests": 2,
+          "byte_limit": 28113142
+        }
+      ],
+      "correct": 8,
+      "miss": []
+    },
+    {
+      "run": "Bfile2",
+      "download_s": 7.781,
+      "agent_s": 55.637,
+      "end_to_end_s": 63.418,
+      "input_tokens": 124434,
+      "cached_input_tokens": 111286,
+      "output_tokens": 831,
+      "total_tokens": 125265,
+      "noncached_plus_output": 13979,
+      "media_bytes": 62473649,
+      "commands": 6,
+      "failed_commands": 1,
+      "answer": "1. **0–3秒**：左边是女主持人，穿墨绿色外套；右边是男主持人。\n2. **1秒**：节目名「新闻联播」；字幕「今天的大美中国让我们一起走进陕西」。\n3. **4–10秒**：深灰色瓦面的中式双层飞檐屋顶，四角上翘，向画面左侧移出。\n4. **14秒**：站房正面写着红色大字「西安」。",
+      "uncached_input": 13148,
+      "finished_s": 72.461,
+      "prepare_s": 0,
+      "correct": 8,
+      "miss": []
+    },
+    {
+      "run": "Elens2",
+      "download_s": 0,
+      "agent_s": 41.771,
+      "end_to_end_s": 41.771,
+      "input_tokens": 93314,
+      "cached_input_tokens": 78754,
+      "output_tokens": 325,
+      "total_tokens": 93639,
+      "noncached_plus_output": 14885,
+      "answer": "1. 1.9秒：上衣躯干为军绿色，手里拿着毛笔。\n2. 3.23秒：左列「道法自然」，右列「敏事慎言」。\n3. 10.53秒：伸出食指，另一只手的笔杆接近水平。\n4. 14.2秒：笔杆接近竖直，桌上白纸尚未写字。",
+      "uncached_input": 14560,
+      "finished_s": 50.167,
+      "prepare_s": 0,
+      "first_tool_s": 10.91,
+      "tool_s": 14.381,
+      "other_s": 16.48,
+      "calls": [
+        {
+          "tool": "video_inspect",
+          "status": "completed",
+          "args": {
+            "start": 0,
+            "end": 15,
+            "keep_open": true,
+            "ocr": false
+          },
+          "matched_id": true,
+          "closed": false,
+          "count": 450,
+          "track_bytes": 31383703,
+          "media_bytes": 3145760,
+          "expanded": false,
+          "range_requests": 2,
+          "byte_limit": 14122666,
+          "panels": [
+            0.733333333,
+            1.9,
+            3.233333333,
+            5.2,
+            7.633333333,
+            8.2,
+            8.433333333,
+            9.566666666,
+            9.933333333,
+            10.533333333,
+            11.166666666,
+            12.266666666,
+            13.6,
+            14.2,
+            14.766666666
+          ],
+          "image_shapes": [
+            [
+              915,
+              1011
+            ]
+          ]
+        },
+        {
+          "tool": "video_frames",
+          "status": "completed",
+          "args": {
+            "times": [
+              0,
+              3.23
+            ],
+            "crop": [
+              0.62,
+              0,
+              1,
+              0.32
+            ],
+            "width": 550
+          },
+          "track_bytes": 31383703,
+          "media_bytes": 3145760,
+          "new_bytes": 0,
+          "expanded": false,
+          "range_requests": 2,
+          "byte_limit": 14122666,
+          "image_shapes": [
+            [
+              274,
+              410
+            ],
+            [
+              274,
+              410
+            ]
+          ]
+        },
+        {
+          "tool": "video_close",
+          "status": "completed",
+          "args": {},
+          "closed": true,
+          "track_bytes": 31383703,
+          "media_bytes": 3145760,
+          "expanded": false,
+          "range_requests": 2,
+          "byte_limit": 14122666
+        }
+      ],
+      "correct": 8,
+      "miss": []
+    },
+    {
+      "run": "Efile2",
+      "download_s": 6.47,
+      "agent_s": 56.531,
+      "end_to_end_s": 63.001,
+      "input_tokens": 238103,
+      "cached_input_tokens": 196643,
+      "output_tokens": 717,
+      "total_tokens": 238820,
+      "noncached_plus_output": 42177,
+      "media_bytes": 31383703,
+      "commands": 6,
+      "failed_commands": 2,
+      "answer": "1. 0.0 秒：军绿色上衣，手拿毛笔。\n2. 3.5 秒：左列「道法自然」，右列「敏事慎言」。\n3. 10.5 秒：伸出食指，笔杆接近水平。\n4. 14.9 秒：笔杆接近竖直，白纸上还没写字。",
+      "uncached_input": 41460,
+      "finished_s": 69.528,
+      "prepare_s": 0,
+      "correct": 8,
+      "miss": []
+    },
+    {
+      "run": "Clens2",
+      "download_s": 0,
+      "agent_s": 34.762,
+      "end_to_end_s": 34.762,
+      "input_tokens": 94185,
+      "cached_input_tokens": 79304,
+      "output_tokens": 420,
+      "total_tokens": 94605,
+      "noncached_plus_output": 15301,
+      "answer": "1. **0.6–2.2秒**：一只巨大的手从发光圆环里伸出，抓向地球。字幕：“如果地球突然停止自转5秒钟会怎样”\n2. **3.08–4.17秒**：地球上叠加了带数字、刻度和指针的钟表盘。**5.95–8.65秒**：亮光从满屏白光逐渐缩小、变暗，最后变成一个小光点。\n3. **9.07–10.18秒**：“5秒你只是打个哈欠的功夫”。**11.37–13.37秒**：街道上出现巨大的龙卷风，碎片漫天飞舞。\n4. **14.08秒**：“这不是科幻”；**14.95秒**：“是物理定律写的判决书”。",
+      "uncached_input": 14881,
+      "finished_s": 42.601,
+      "prepare_s": 0,
+      "first_tool_s": 9.616,
+      "tool_s": 12.179,
+      "other_s": 12.967,
+      "calls": [
+        {
+          "tool": "video_inspect",
+          "status": "completed",
+          "args": {
+            "start": 0,
+            "end": 15,
+            "keep_open": true,
+            "ocr": true
+          },
+          "matched_id": true,
+          "closed": false,
+          "count": 900,
+          "track_bytes": 109121644,
+          "media_bytes": 5308448,
+          "expanded": false,
+          "range_requests": 2,
+          "byte_limit": 33554432,
+          "panels": [
+            0.6,
+            2.2,
+            3.083333333,
+            4.166666666,
+            5.5,
+            5.95,
+            8.066666666,
+            9.066666666,
+            10.183333333,
+            11.366666666,
+            12.533333333,
+            13.366666666,
+            14.083333333,
+            14.35,
+            14.95
+          ],
+          "image_shapes": [
+            [
+              963,
+              1067
+            ]
+          ]
+        },
+        {
+          "tool": "video_frames",
+          "status": "completed",
+          "args": {
+            "times": [
+              6.4,
+              7.2,
+              8.65
+            ],
+            "width": 380
+          },
+          "track_bytes": 109121644,
+          "media_bytes": 5308448,
+          "new_bytes": 0,
+          "expanded": false,
+          "range_requests": 2,
+          "byte_limit": 33554432,
+          "image_shapes": [
+            [
+              380,
+              214
+            ],
+            [
+              380,
+              214
+            ],
+            [
+              380,
+              214
+            ]
+          ]
+        },
+        {
+          "tool": "video_close",
+          "status": "completed",
+          "args": {},
+          "closed": true,
+          "track_bytes": 109121644,
+          "media_bytes": 5308448,
+          "expanded": false,
+          "range_requests": 2,
+          "byte_limit": 33554432
+        }
+      ],
+      "correct": 8,
+      "miss": []
+    },
+    {
+      "run": "Cfile2",
+      "download_s": 37.202,
+      "agent_s": 44.901,
+      "end_to_end_s": 82.103,
+      "input_tokens": 89277,
+      "cached_input_tokens": 76075,
+      "output_tokens": 805,
+      "total_tokens": 90082,
+      "noncached_plus_output": 14007,
+      "media_bytes": 109121644,
+      "commands": 4,
+      "failed_commands": 1,
+      "answer": "1. **0–2.5秒**：一只巨大的手从发光圆环里伸出，抓向地球。字幕：“如果地球突然停止自转5秒钟会怎样”\n2. **3–5秒**：地球上叠加了带数字、刻度和指针的钟表盘。**6–8.5秒**：星空中央的白色强光逐渐缩小、变暗，收成一个紫白色亮点。\n3. **9–10.5秒**：“5秒你只是打个哈欠的功夫”。**11–13.5秒**：街道上出现巨大的龙卷风，尘土和碎片漫天飞舞。\n4. **14.2秒**：“这不是科幻”；**14.95秒**：“是物理定律写的判决书”。",
+      "uncached_input": 13202,
+      "finished_s": 89.231,
+      "prepare_s": 0,
+      "correct": 8,
+      "miss": []
+    },
+    {
+      "run": "Alens2",
+      "download_s": 0,
+      "agent_s": 38.97,
+      "end_to_end_s": 38.97,
+      "input_tokens": 95478,
+      "cached_input_tokens": 81417,
+      "output_tokens": 343,
+      "total_tokens": 95821,
+      "noncached_plus_output": 14404,
+      "answer": "1. 0.03秒：「葱烧鸡蛋」；1.22秒：斜切的大葱片像花瓣一样沿黑盘外圈摆成一圈。\n2. 3.22秒：「大葱不要给它炒老了啊」；8.51秒：用长柄金属大勺盛出。\n3. 10.22秒：「不用刷锅再次加入食用油」。\n4. 14.86秒：「黄豆酱」→「白糖」。",
+      "uncached_input": 14061,
+      "finished_s": 45.93,
+      "prepare_s": 0,
+      "first_tool_s": 10.553,
+      "tool_s": 15.395,
+      "other_s": 13.022,
+      "calls": [
+        {
+          "tool": "video_inspect",
+          "status": "completed",
+          "args": {
+            "start": 0,
+            "end": 15,
+            "keep_open": true
+          },
+          "matched_id": true,
+          "closed": false,
+          "count": 885,
+          "track_bytes": 24442743,
+          "media_bytes": 7667744,
+          "expanded": false,
+          "range_requests": 2,
+          "byte_limit": 10999234,
+          "panels": [
+            0.033898305,
+            1.220338983,
+            2.186440677,
+            3.220338983,
+            5.186440677,
+            5.711864406,
+            8.186440677,
+            9.779661016,
+            10.220338983,
+            11.525423728,
+            12.084745762,
+            12.372881355,
+            13.525423728,
+            14.864406779,
+            14.949152542
+          ],
+          "image_shapes": [
+            [
+              915,
+              1083
+            ]
+          ]
+        },
+        {
+          "tool": "video_frames",
+          "status": "completed",
+          "args": {
+            "times": [
+              3.22,
+              8.5,
+              10.22
+            ],
+            "crop": [
+              0,
+              0.37,
+              1,
+              0.84
+            ],
+            "width": 600
+          },
+          "track_bytes": 24442743,
+          "media_bytes": 7667744,
+          "new_bytes": 0,
+          "expanded": false,
+          "range_requests": 2,
+          "byte_limit": 10999234,
+          "image_shapes": [
+            [
+              600,
+              501
+            ],
+            [
+              600,
+              501
+            ],
+            [
+              600,
+              501
+            ]
+          ]
+        },
+        {
+          "tool": "video_close",
+          "status": "completed",
+          "args": {},
+          "closed": true,
+          "track_bytes": 24442743,
+          "media_bytes": 7667744,
+          "expanded": false,
+          "range_requests": 2,
+          "byte_limit": 10999234
+        }
+      ],
+      "correct": 8,
+      "miss": []
+    },
+    {
+      "run": "Afile2",
+      "download_s": 4.066,
+      "agent_s": 57.253,
+      "end_to_end_s": 61.319,
+      "input_tokens": 123264,
+      "cached_input_tokens": 109065,
+      "output_tokens": 757,
+      "total_tokens": 124021,
+      "noncached_plus_output": 14956,
+      "media_bytes": 24442743,
+      "commands": 6,
+      "failed_commands": 1,
+      "answer": "1. 0秒：「葱烧鸡蛋」；1秒：斜切的大葱片呈花瓣状，沿黑盘外圈摆了一圈。\n2. 3秒：「大葱不要给它炒老了啊」；8.5秒：用长柄金属大勺盛出。\n3. 10秒：「不用刷锅再次加入食用油」。\n4. 14秒：「黄豆酱」→「白糖」。",
+      "uncached_input": 14199,
+      "finished_s": 68.576,
+      "prepare_s": 0,
+      "correct": 8,
+      "miss": []
+    }
+  ],
+  "session_checks": {
+    "A": {
+      "first_s": 4.7108,
+      "repeat_s": 0.0064,
+      "frames_s": 0.2172,
+      "frame_requests": [
+        3.22,
+        8.4,
+        10.22,
+        14.86
+      ],
+      "matched_id": true,
+      "media_bytes": 7667744,
+      "new_bytes": 0,
+      "closed": true
+    },
+    "C": {
+      "first_s": 3.8312,
+      "repeat_s": 0.0035,
+      "frames_s": 0.0948,
+      "frame_requests": [
+        6.2,
+        6.7,
+        7.2,
+        7.7,
+        8.45
+      ],
+      "matched_id": true,
+      "media_bytes": 5308448,
+      "new_bytes": 0,
+      "closed": true
+    },
+    "D": {
+      "closed": true,
+      "expanded": true,
+      "close_reason": "allow_full",
+      "media_bytes": 3276832,
+      "first_s": 2.6214
+    }
+  },
+  "scope": "本轮 file、lens、fast 同一批原题、同一模型。各组均为 5 条视频分别独立执行两轮；session_checks 为额外的 stdio 复用验证，不含模型，不并入平均值。 30 次对照使用相同模型与推理强度。授权扩读与保留会话同时请求的处理、普通 MCP 字幕时间提示在该组测试后修正。快速模式不传 keep_open，也不把 MCP 指令交给读图模型。",
+  "additional_checks": {
+    "Dlens4": {
+      "note": "修正扩读与保留会话冲突后的普通 MCP 验证。Agent 首次未传 allow_full，达到上限后才使用已授权扩读。",
+      "answer": "1. 0秒：两只猫，左边是银灰色虎斑猫，右边是金黄色猫。\n2. 0秒：左边的猫用两只前爪竖着拿着一部黑色手机。\n3. 0.77–3.80秒：右边的猫戴着红色三角巾，直立着扭动身体、抬腿跳舞。\n4. 11.33秒：两只前爪向两侧斜上方张开，呈“V”形；13.80–14.63秒：画面最上沿左侧新出现了树枝和树叶。",
+      "elapsed_s": 35.134,
+      "inputs_uncached": 14088,
+      "calls": [
+        {
+          "tool": "video_inspect",
+          "status": "failed",
+          "args": {
+            "keep_open": true
+          },
+          "text": "Error executing tool video_inspect: 继续读取会超出会话字节上限，请勿重开会话或反复取帧。请缩小区间，或先征得用户同意再用 video_inspect(allow_full=True) 扩读。"
+        },
+        {
+          "tool": "video_inspect",
+          "status": "completed",
+          "args": {
+            "allow_full": true
+          },
+          "closed": true,
+          "media_bytes": 3276832
+        }
+      ]
+    },
+    "Alens4": {
+      "note": "普通 MCP 追加验证：内容正确，但把实物时间 13.53 秒当成了字幕时间。",
+      "answer": "1. 0.03秒：「葱烧鸡蛋」；1.22秒：斜切的大葱片沿黑盘外圈呈花瓣状摆成一圈。\n2. 3.31秒：「大葱不要给它炒老了啊」；8.61秒：用长柄大铁勺盛出。\n3. 10.31秒：「不用刷锅再次加入食用油」。\n4. 13.53秒：「黄豆酱」；14.95秒：「白糖」。",
+      "elapsed_s": 35.093,
+      "inputs_uncached": 15677,
+      "calls": [
+        {
+          "tool": "video_inspect",
+          "status": "completed",
+          "args": {
+            "end": 15,
+            "keep_open": true
+          },
+          "closed": false,
+          "media_bytes": 7667744
+        },
+        {
+          "tool": "video_frames",
+          "status": "completed",
+          "args": {
+            "times": [
+              3.3,
+              8.6,
+              10.3
+            ],
+            "width": 580,
+            "crop": [
+              0,
+              0.32,
+              1,
+              0.83
+            ]
+          },
+          "new_bytes": 0,
+          "media_bytes": 7667744
+        },
+        {
+          "tool": "video_close",
+          "status": "completed",
+          "args": {},
+          "closed": true,
+          "media_bytes": 7667744
+        }
+      ]
+    },
+    "Alens5": {
+      "note": "修改字幕时刻提示后另做的一次普通 MCP 验证。",
+      "answer": "1. 0.034秒：「葱烧鸡蛋」；1.220秒：斜切的大葱片呈放射状围成一圈，像花瓣。\n2. 3.220秒：「大葱不要给它炒老了啊」；8.186秒：用大铁勺盛出。\n3. 10.220秒：「不用刷锅再次加入食用油」。\n4. 14.864秒：「黄豆酱」→「白糖」。",
+      "elapsed_s": 22.929,
+      "inputs_uncached": 12840,
+      "calls": [
+        {
+          "tool": "video_inspect",
+          "status": "completed",
+          "args": {
+            "start": 0,
+            "end": 15,
+            "ocr": true
+          },
+          "closed": true,
+          "media_bytes": 7667744
+        }
+      ]
+    },
+    "watch_cli": {
+      "note": "命令行实际入口验证，使用用户默认模型和单独的字幕问题，不参与对照。",
+      "question": "画面里调碗汁用的两种调料原文是什么？请给出出现这行字幕的时间。",
+      "events": [
+        {
+          "preview": {
+            "start": 0.0,
+            "end": 15.0,
+            "count": 885,
+            "media_bytes": 7667744,
+            "track_bytes": 24442743,
+            "expanded": false
+          }
+        },
+        {
+          "answer": "两种调料是**黄豆酱、白糖**。\n\n字幕原文：“来一点黄豆酱少来一点白糖”。\n\n出现时间：**14.864 秒、14.949 秒**。"
+        },
+        {
+          "usage": {
+            "input_tokens": 13414,
+            "cached_input_tokens": 5504,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 50,
+            "reasoning_output_tokens": 0
+          }
+        }
+      ]
+    }
+  }
+}

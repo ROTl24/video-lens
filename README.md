@@ -1,0 +1,110 @@
+# 视频放大镜 · VideoLens
+
+更好的AI看视频工具
+
+粘贴公开抖音链接，让 AI 看清一闪而过的按键和字幕。快速模式按需分段读取，把关键画面、时间和文字线索一起交给 Codex。
+
+[下载 v0.2.0](https://github.com/ROTl24/video-lens/releases/download/v0.2.0/VideoLens-v0.2.0.zip) · [让 Agent 安装](#让-agent-安装) · [手动安装](INSTALL.md)
+
+## 下载整片给 Agent vs. 快速模式
+
+同一个模型看 **5 条视频的前 15 秒**，两组都答对了 80 项。快速模式平均少等 **40.88 秒**，未缓存输入 Token 少 **38.9%**。
+
+| 各测 10 次 | 传整片 | 快速模式 |
+| :--- | ---: | ---: |
+| 内容得分 | 80/80 | 80/80 |
+| 平均耗时 | 56.50 秒 | **15.63 秒** |
+| 平均未缓存输入 | 15,109 | **9,235** |
+| 平均总 Token | 119,692 | **13,712** |
+
+**做菜教程里，调碗汁先放什么？** 两组都答出「先黄豆酱，后白糖」。整片组标在 14 秒，快速模式定位到字幕可见的 **14.864 秒**。这条视频平均用时从 59.05 秒降到 18.94 秒。
+
+<details>
+<summary>展开看 5 条视频的耗时和未缓存输入 Token</summary>
+
+| 视频 | 时间（整片 → 快速） | 未缓存输入（整片 → 快速） |
+| :--- | ---: | ---: |
+| 萌宠 · 18 秒 | 41.43 → 16.74 秒 | 12,743 → 7,927 |
+| 做菜 · 51 秒 | 59.05 → 18.94 秒 | 13,509 → 8,866 |
+| 新闻 · 3 分 55 秒 | 56.73 → 13.25 秒 | 10,531 → 8,922 |
+| 书法 · 5 分 26 秒 | 55.26 → 13.83 秒 | 27,915 → 8,737 |
+| 科普 · 8 分 09 秒 | 70.06 → 15.36 秒 | 10,848 → **11,725** |
+
+每条各测两轮。5 条都更快，4 条更省未缓存输入。科普片有一轮没命中缓存，平均多用了 8.1%。18 秒短片经授权读了约 98%，其余 4 条使用默认上限。
+
+整片组每次重新下载，再由 Codex 自行选帧。去掉下载时间，平均仍需 47.59 秒。从链接到答案计时，包含工具调用和重试；内容评分不考核时间误差。总 Token 含缓存命中。
+
+</details>
+
+[完整测试方法](docs/快速模式实测.md) · [原题和评分点](docs/multi-video.json) · [逐次回答和用量](docs/quick-comparison.json)
+
+## 让 Agent 安装
+
+解压后用 Agent 打开项目文件夹，点代码块右上角复制：
+
+```text
+按 INSTALL.md 安装视频放大镜，检查 uv 和 Codex CLI，
+配置快速模式并登记 MCP，确认能列出包括 video_inspect 在内的 9 个工具。
+```
+
+**启动快速模式**：在项目目录运行，粘贴链接后提问。同一段视频可以连续问。
+
+```powershell
+uv run --frozen python watch.py
+```
+
+默认看前 15 秒。快速模式不会自行补帧。要放大局部、测运动或听原声，用[常规 MCP](docs/MCP.md)。
+
+## 同类项目对比
+
+| 项目 | 最适合做什么 | 怎么读取视频 | 怎么选画面 |
+| --- | --- | --- | --- |
+| **VideoLens** | **看清闪过的按键和文字** | **按需读取抖音片段** | **逐帧找变化，按时间回看** |
+| [douyin-video-read](https://github.com/52Siriyue/douyin-video-read/blob/8e046b1912b8db35970f7f23dc185a3db4112329/SKILL.md) | 整理抖音章节和画面字幕 | 浏览器加载抖音视频 | 默认每 1.5 秒截一张 |
+| [video-insight](https://github.com/yunzhi-chu/video-insight/blob/48f9dbb8443a4e729b1b621837ee0b16ac79a2bc/README.md) | 结合语音和画面做笔记 | 先下载整片 | 按场景选帧或指定时间 |
+| [video-extract-mcp](https://github.com/yanlingLabs/video-extract-mcp/blob/32d1861aaebcee4ccdfa2a459b2990e3d30d04c0/README.md) | 批量提取字幕和关键帧 | 按来源下载片段或整片 | 按场景和文字变化选帧 |
+| [Douyin Video Frame OCR](https://github.com/714508354/douyin-video-frame-ocr-skill/blob/5fc0252f76cb73f0f4b6515770fa8e1b020b6d6e/README.md) | 把文字卡片转成文档 | 读取本地视频 | 默认每秒截一张 |
+| [douyin-mcp-server](https://github.com/yzfly/douyin-mcp-server/blob/b0bb8b1fbe4f514bf28099b1471928ebb3716ad2/README.md) | 把抖音口播转成文字 | 先下载整片 | 只处理音轨 |
+
+VideoLens [单次最多扫描 16 秒](docs/MCP.md)。视频源不支持分段时会停止，不会改为下载整片。
+
+<details>
+<summary>查看对比依据和使用限制</summary>
+
+- **VideoLens**：默认每次会话最多读取视频的 45%。用户明确允许读到整片时，独立预览可[按需扩读](docs/MCP.md)，仍不超过 32 MiB。可测量画面平移、缩放和旋转，能提取原声，不做语音转写。
+- **douyin-video-read**：[截图间隔可调](https://github.com/52Siriyue/douyin-video-read/blob/8e046b1912b8db35970f7f23dc185a3db4112329/scripts/capture_frames.py#L180-L229)。按默认间隔推算，9 秒之后下一张是 10.5 秒，正好跳过下图两个按键出现的时刻。
+- **video-insight**：支持抖音、B 站和 YouTube。即使只看一段，首次取画面时也会[先下载视频，再按时间段取帧](https://github.com/yunzhi-chu/video-insight/blob/48f9dbb8443a4e729b1b621837ee0b16ac79a2bc/scripts/watch.py#L186-L265)。可开启画面文字识别。
+- **video-extract-mcp**：支持语音转写和定点取帧。部分分段请求失败时会[尝试下载整片](https://github.com/yanlingLabs/video-extract-mcp/blob/32d1861aaebcee4ccdfa2a459b2990e3d30d04c0/src/resolve/ytdlp.ts#L559-L578)。项目列出的实测平台不含抖音。
+- **Douyin Video Frame OCR**：处理抖音链接需另接下载工具。[抽帧间隔可调](https://github.com/714508354/douyin-video-frame-ocr-skill/blob/5fc0252f76cb73f0f4b6515770fa8e1b020b6d6e/video-frame-ocr/scripts/video_frame_ocr.py#L38-L56)，识别结果去重后可导出 Markdown 和 JSON。
+- **douyin-mcp-server**：[语音识别需要 API 密钥](https://github.com/yzfly/douyin-mcp-server/blob/b0bb8b1fbe4f514bf28099b1471928ebb3716ad2/douyin_mcp_server/server.py#L241-L286)，仓库已归档。
+
+</details>
+
+## 选帧对比：每秒截一张，会漏掉什么？
+
+> 最后输入的那句话是什么？之前那段长文是怎么删的？
+
+![同一句话的两次取帧：12 秒时句尾模糊，11.833 秒时能读出「顺便优化一下性能」。时间轴显示 9.250 秒全选，9.650 秒删除。](docs/comparison.png)
+
+- **固定每秒截一张**：只看到长文消失，没截到按键。新句子到第 12 秒已经模糊。
+- **用 VideoLens 逐帧定位**：看清了 `Ctrl+A` 全选、`Backspace` 删除。往前找 **0.167 秒**，句尾也能读清。
+
+**跨帧核对出的完整原文：**
+
+> 用 Blender 做一个第一人称沉浸式 3D 写实逃亡短片，顺便优化一下性能。
+
+这张图[对比的是两种选帧方式](docs/实测记录.md)：前 15 秒取 **15 张整秒截图**，或扫描 **900 帧**的变化。上面的文件组由 Codex 自己选帧，不限每秒一张。
+
+## 功能清单
+
+| 功能 | 能做什么 |
+| --- | --- |
+| ✅ 快速预览 | 一次调用返回带时间戳的关键画面拼图和文字线索 |
+| ✅ 精准取帧 | 按时间点截图，裁剪局部画面 |
+| ✅ 自动分镜 | 划分画面段落，选出代表帧 |
+| ✅ 变化检测 | 定位一闪而过的画面变化 |
+| ✅ 跨帧识字 | 识别中英文，合并重复文字 |
+| ✅ 运动追踪 | 测量平移、缩放和旋转 |
+| ✅ 原声提取 | 截取指定时段，保留原始声道 |
+
+[手动安装](INSTALL.md) · [工具与限制](docs/MCP.md)
