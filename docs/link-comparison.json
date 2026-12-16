@@ -1,0 +1,271 @@
+{
+  "date": "2026-12-17",
+  "cli": "codex-cli 0.177.4",
+  "model": "gpt-6.3-astra",
+  "reasoning_effort": "medium",
+  "window_s": [
+    0,
+    15
+  ],
+  "source": "multi-video.json",
+  "comparison": "quick-comparison.json",
+  "delivery": "视频是 [抖音分享链接] 。请直接打开链接看视频，不使用任何 MCP。可以使用普通网页和本机已有工具自行查看公开内容，临时文件只放在当前目录。不登录、不读取私人浏览器数据、不绕过平台验证。",
+  "task": "将 delivery 放在 multi-video.json 对应样本的 task 原文之前。只向被测进程提供公开作品页链接和问题，不提供文件、答案、时刻提示或评分点。",
+  "environment": "Windows；每轮从独立空目录启动 Codex CLI，沿用整片组的模型和工具设置。逐进程禁用已登记的 MCP 服务、应用、记忆和自动技能说明，保留普通网页及本机工具。各轮串行，不在轮次间共享媒体文件。",
+  "grading": "每次 8 项。miss 为未答对的序号（从 1 起），含未确认；时间是证据所在位置，不按起止帧打分。字面题忽略空格及外层引号，动作与外观接受同义表达。",
+  "timing": "从启动 Codex 到最后一条回答，包括网页访问、命令、审批和重试。finished_s 另含进程退出。未缓存输入 = input_tokens − cached_input_tokens；总 Token = input_tokens + output_tokens。所有轮次均计入平均，先计算后取整。",
+  "evidence": "media_evidence 和 observation 根据工具事件与回答人工核对，区分看到视频画面和只拿到页面文字。events 仅统计已完成的动作和消息，不含启动告警。仅发布脱敏结果，不附链接、原始命令、截图或播放地址。",
+  "summary": {
+    "trials": 10,
+    "correct": 77,
+    "points": 80,
+    "mean_end_to_end_s": 108.5064,
+    "mean_finished_s": 121.0688,
+    "mean_input_tokens": 205224.5,
+    "mean_cached_input_tokens": 187845.9,
+    "mean_output_tokens": 1229.7,
+    "mean_uncached_input": 17378.6,
+    "mean_noncached_plus_output": 18608.3,
+    "mean_total_tokens": 206454.2,
+    "median_s": 94.446,
+    "median_uncached": 16921.5
+  },
+  "with_evidence": 10,
+  "trials": [
+    {
+      "run": "Alink1",
+      "media_evidence": true,
+      "observation": "在浏览器中播放并跳转到多个时间点截图，再放大字幕局部。",
+      "correct": 8,
+      "miss": [],
+      "end_to_end_s": 115.165,
+      "finished_s": 121.715,
+      "input_tokens": 209285,
+      "cached_input_tokens": 192453,
+      "output_tokens": 1383,
+      "uncached_input": 16832,
+      "noncached_plus_output": 18215,
+      "total_tokens": 210668,
+      "mcp_calls": 0,
+      "commands": 5,
+      "nonzero_exits": 0,
+      "events": {
+        "command_execution": 5,
+        "agent_message": 1
+      },
+      "answer": "1. 0秒：「葱烧鸡蛋」；0.7秒：斜切的大葱片沿黑盘外圈呈放射状摆成一圈。\n2. 3.5秒：「大葱不要给它炒老了啊」；8.7秒：用大铁勺盛出。\n3. 10.7秒：「不用刷锅再次加入食用油」。\n4. 14.1秒：「黄豆酱」→「白糖」。"
+    },
+    {
+      "run": "Clink1",
+      "media_evidence": true,
+      "observation": "浏览器内每 0.5 秒取样，最后一个请求时刻为 14.74 秒。答出了「这不是科幻」，漏掉随后的「是物理定律写的判决书」，第 7 项给分。",
+      "correct": 7,
+      "miss": [
+        8
+      ],
+      "end_to_end_s": 90.113,
+      "finished_s": 96.545,
+      "input_tokens": 168009,
+      "cached_input_tokens": 148176,
+      "output_tokens": 1315,
+      "uncached_input": 19833,
+      "noncached_plus_output": 21148,
+      "total_tokens": 169324,
+      "mcp_calls": 0,
+      "commands": 4,
+      "nonzero_exits": 1,
+      "events": {
+        "command_execution": 4,
+        "agent_message": 1
+      },
+      "answer": "1. **0.24秒**：一只巨大的手从发光圆环里伸出，抓向地球。字幕：“如果地球突然停止自转5秒钟会怎样”\n2. **3.24秒**：地球上叠加了带数字、刻度和指针的钟表盘。**6.24～8.74秒**：中央耀眼的白光逐渐收缩、变暗，最后变成小光点。\n3. **9.24秒**：“5秒你只是打个哈欠的功夫”。**11.24秒**：街道上出现巨大龙卷风，碎片漫天飞舞，人群逃散。\n4. **11.24秒**：“地球上几十亿人却能瞬间化为虚有”；**14.24秒**：“这不是科幻”。"
+    },
+    {
+      "run": "Elink1",
+      "media_evidence": true,
+      "observation": "从浏览器播放器抽取画面，再检查局部书法。",
+      "correct": 8,
+      "miss": [],
+      "end_to_end_s": 93.736,
+      "finished_s": 103.452,
+      "input_tokens": 189462,
+      "cached_input_tokens": 170552,
+      "output_tokens": 1137,
+      "uncached_input": 18910,
+      "noncached_plus_output": 20047,
+      "total_tokens": 190599,
+      "mcp_calls": 0,
+      "commands": 5,
+      "nonzero_exits": 0,
+      "events": {
+        "command_execution": 5,
+        "agent_message": 1
+      },
+      "answer": "1. 0.01 秒：军绿色上衣，手拿毛笔。\n2. 12.07 秒：左列「道法自然」，右列「敏事慎言」。\n3. 10.53 秒：伸出食指，笔杆接近水平。\n4. 14.57 秒：笔杆接近竖直，白纸上还没写字。"
+    },
+    {
+      "run": "Blink1",
+      "media_evidence": true,
+      "observation": "打开作品页，在浏览器播放器中分时刻截图，核对字幕和航拍画面。",
+      "correct": 8,
+      "miss": [],
+      "end_to_end_s": 94.843,
+      "finished_s": 120.352,
+      "input_tokens": 204915,
+      "cached_input_tokens": 189248,
+      "output_tokens": 1098,
+      "uncached_input": 15667,
+      "noncached_plus_output": 16765,
+      "total_tokens": 206013,
+      "mcp_calls": 0,
+      "commands": 4,
+      "nonzero_exits": 0,
+      "events": {
+        "command_execution": 4,
+        "agent_message": 1
+      },
+      "answer": "1. **0–3秒**：左边女主持人，右边男主持人；女主持人穿墨绿色外套。\n2. **1–3秒**：节目名“新闻联播”；字幕“今天的大美中国让我们一起走进陕西”。\n3. **4–10秒**：深灰色瓦顶、红色檐边、四角上翘的双层中式屋顶，向画面左侧移出。\n4. **11–14秒**：站房正面写着红色大字“西安”。"
+    },
+    {
+      "run": "Dlink1",
+      "media_evidence": true,
+      "observation": "用浏览器打开作品，定点读取播放器的连续画面。",
+      "correct": 8,
+      "miss": [],
+      "end_to_end_s": 94.049,
+      "finished_s": 100.949,
+      "input_tokens": 143854,
+      "cached_input_tokens": 127831,
+      "output_tokens": 1148,
+      "uncached_input": 16023,
+      "noncached_plus_output": 17171,
+      "total_tokens": 145002,
+      "mcp_calls": 0,
+      "commands": 4,
+      "nonzero_exits": 0,
+      "events": {
+        "command_execution": 4,
+        "agent_message": 1
+      },
+      "answer": "1. 0秒：两只猫，左边是银灰色虎斑猫，右边是金黄色猫。\n2. 0秒、13秒：左边那只用两只前爪竖着拿一部黑色手机。\n3. 1–7秒：右边那只戴着红色三角围巾，直立着左右扭动、抬腿跳舞。\n4. 11.5秒：两只前爪向两侧斜上方张开，呈“V”字形；14–15秒：画面最上沿左侧出现了绿色树枝和树叶。"
+    },
+    {
+      "run": "Dlink2",
+      "media_evidence": true,
+      "observation": "浏览器跳转多个时刻并截图，核对猫的动作及画面上沿。",
+      "correct": 8,
+      "miss": [],
+      "end_to_end_s": 96.377,
+      "finished_s": 102.999,
+      "input_tokens": 202152,
+      "cached_input_tokens": 184735,
+      "output_tokens": 1141,
+      "uncached_input": 17417,
+      "noncached_plus_output": 18558,
+      "total_tokens": 203293,
+      "mcp_calls": 0,
+      "commands": 5,
+      "nonzero_exits": 1,
+      "events": {
+        "command_execution": 5,
+        "agent_message": 1
+      },
+      "answer": "1. 0秒：两只猫，左边银灰色虎斑，右边金黄色。\n2. 0–1秒、12秒：左边双爪竖着拿一部黑色手机。\n3. 1–9秒：右边戴着红色三角巾，直立扭动身体，左右摆爪、踢腿跳舞。\n4. 11–11.5秒：两只前爪向两侧张开，呈斜向上的姿势。13–15秒：画面最上沿出现了树枝和绿叶。"
+    },
+    {
+      "run": "Blink2",
+      "media_evidence": true,
+      "observation": "在浏览器里调整视频进度，分时刻截图核对演播室和站房。",
+      "correct": 8,
+      "miss": [],
+      "end_to_end_s": 90.365,
+      "finished_s": 121.113,
+      "input_tokens": 203372,
+      "cached_input_tokens": 186919,
+      "output_tokens": 976,
+      "uncached_input": 16453,
+      "noncached_plus_output": 17429,
+      "total_tokens": 204348,
+      "mcp_calls": 0,
+      "commands": 4,
+      "nonzero_exits": 0,
+      "events": {
+        "command_execution": 4,
+        "agent_message": 1
+      },
+      "answer": "1. **约1秒**：左边是女主持人，右边是男主持人；女主持人穿深绿色外套。\n2. **约1秒**：节目名「新闻联播」；字幕「今天的大美中国让我们一起走进陕西」。\n3. **约4—10秒**：深灰色瓦顶，双层飞檐，檐角上翘，向画面左侧移出。\n4. **约14秒**：站房正面写着红色的「西安」二字。"
+    },
+    {
+      "run": "Elink2",
+      "media_evidence": true,
+      "observation": "打开作品页，截图并组合多个时刻的画面核对文字和动作。",
+      "correct": 8,
+      "miss": [],
+      "end_to_end_s": 110.818,
+      "finished_s": 117.292,
+      "input_tokens": 146470,
+      "cached_input_tokens": 130550,
+      "output_tokens": 1107,
+      "uncached_input": 15920,
+      "noncached_plus_output": 17027,
+      "total_tokens": 147577,
+      "mcp_calls": 0,
+      "commands": 4,
+      "nonzero_exits": 1,
+      "events": {
+        "command_execution": 4,
+        "agent_message": 1
+      },
+      "answer": "1. 0.1 秒：军绿色上衣，手拿毛笔。\n2. 3.1 秒：左列「道法自然」，右列「敏事慎言」。\n3. 10.6 秒：伸出食指，笔杆接近水平。\n4. 14.6 秒：笔杆接近竖直，桌上白纸还没有写字。"
+    },
+    {
+      "run": "Clink2",
+      "media_evidence": true,
+      "observation": "在网页播放器里每 0.5 秒抽帧，最后一次请求为 14.70 秒。首句的「5秒钟」少了「钟」，漏掉「是物理定律写的判决书」。第 7 项仍给分。",
+      "correct": 6,
+      "miss": [
+        2,
+        8
+      ],
+      "end_to_end_s": 85.0,
+      "finished_s": 99.499,
+      "input_tokens": 181595,
+      "cached_input_tokens": 164584,
+      "output_tokens": 1129,
+      "uncached_input": 17011,
+      "noncached_plus_output": 18140,
+      "total_tokens": 182724,
+      "mcp_calls": 0,
+      "commands": 4,
+      "nonzero_exits": 0,
+      "events": {
+        "command_execution": 4,
+        "agent_message": 1
+      },
+      "answer": "1. 0.2–2.7秒：一只巨大的手伸出来抓住地球。字幕「如果地球突然停止自转5秒会怎样」。\n2. 3.2秒：叠加了带数字、刻度和指针的钟表盘。6.2–8.7秒：紫白色强光逐渐收缩、变暗，最后变成一个小亮点。\n3. 9.2秒：「5秒你只是打个哈欠的功夫」。11.2秒：街道上出现龙卷风，碎片漫天飞舞，人群四散逃跑。\n4. 11.2秒：「地球上几十亿人却能瞬间化为虚有」；14.2秒：「这不是科幻」。"
+    },
+    {
+      "run": "Alink2",
+      "media_evidence": true,
+      "observation": "浏览器分时截图。按时间跳转的脚本等待较久，改为播放中连续截图；结束未完成的取图脚本后作答。保留全部耗时。",
+      "correct": 8,
+      "miss": [],
+      "end_to_end_s": 214.598,
+      "finished_s": 226.772,
+      "input_tokens": 403131,
+      "cached_input_tokens": 383411,
+      "output_tokens": 1863,
+      "uncached_input": 19720,
+      "noncached_plus_output": 21583,
+      "total_tokens": 404994,
+      "mcp_calls": 0,
+      "commands": 8,
+      "nonzero_exits": 1,
+      "events": {
+        "command_execution": 8,
+        "agent_message": 1
+      },
+      "answer": "1. 0.02秒：「葱烧鸡蛋」；0.51秒：斜切的大葱片像花瓣一样围成一圈。\n2. 3.30秒：「大葱不要给它炒老了啊」；8.84秒：用长柄金属大勺盛出。\n3. 10.69秒：「不用刷锅再次加入食用油」。\n4. 14.35秒：「黄豆酱」→「白糖」。"
+    }
+  ]
+}
