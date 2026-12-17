@@ -195,3 +195,5 @@ NASA 样本首次看 8 秒触及默认字节上限，改看前 3 秒后成功。
 </details>
 
 [让 Agent 安装](#让-agent-安装) · [手动安装](INSTALL.md) · [工具与限制](docs/MCP.md)
+
+友情链接：[LINUX DO](https://linux.do/) · 开源协议：[MIT](LICENSE)

@@ -243,3 +243,5 @@ Only if you agree to read the entire video, run `uv run --frozen python watch.py
 </details>
 
 [Install with an agent](#install-with-an-agent) · [Installation guide (Chinese)](INSTALL.md) · [MCP tools and limits (Chinese)](docs/MCP.md)
+
+Community: [LINUX DO](https://linux.do/) · License: [MIT](LICENSE)
