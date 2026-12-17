@@ -4,17 +4,70 @@
 
 把**公开视频链接或本地文件路径**发给 AI，问它哪一秒换了字幕、按了什么键。快速模式只把关键画面、时间和识字线索交给 Codex，网络视频默认分段读取。
 
-[让 Agent 安装](#让-agent-安装) · [手动安装](INSTALL.md) · [多平台实测](docs/多平台实测.md)
+[让 Agent 安装](#让-agent-安装) · [下载 v0.3.0](https://github.com/ROTl24/video-lens/releases/download/v0.3.0/VideoLens-v0.3.0.zip) · [手动安装](INSTALL.md) · [实测报告](docs/多平台实测.md)
 
-## v0.3.0 能看哪些视频？
+## v0.3.0 多平台实测
 
-✅ **平台作品页**：抖音、B 站、YouTube、TED、Streamable、Wikimedia Commons、Internet Archive、PeerTube（Framatube）。
+**看前 15 秒，B 站和 YouTube 样本的读取量都不到 3%。** 以下 8 个平台各测一条公开视频，全部生成了带时间戳的画面拼图，没有下载整片。
 
-✅ **视频直链**：实测可分段读取 MP4 和 WebM 的 HTTPS 地址。
+| 平台 | 帧数 | 读取占比 | 耗时 (秒) |
+| :--- | ---: | ---: | ---: |
+| 抖音 | 900 | 17.72% | 5.64 |
+| B 站 | 450 | **2.35%** | 3.35 |
+| YouTube | 900 | **2.38%** | 11.74 |
+| TED | 360 | 3.41% | 6.42 |
+| Streamable | 450 | 24.13% | 5.43 |
+| Wikimedia | 375 | 8.97% | 3.49 |
+| Archive.org | 360 | 3.50% | 4.64 |
+| PeerTube | 360 | 17.57% | 11.83 |
 
-✅ **本地文件**：直接输入视频路径，不上传整片。
+读取占比按所选轨道的字节数计算。耗时从发起请求算到生成预览，**不含模型回答**。B 站和 YouTube 样本只取到了视频轨，没有音轨。PeerTube 仅测试了 Framatube 站点。
 
-同样看前 15 秒，B 站样本读取了视频轨的 **2.35%**，YouTube 样本读取了 **2.38%**。这两条取到的是纯画面，不能提取原声。更多格式和平台限制见[视频来源](docs/MCP.md#视频来源)。
+<details>
+<summary>快速模式答出了什么？查看 3 次问答和 Token 用量</summary>
+
+| 来源 | 对照画面核实的回答 | 未缓存输入 | 输出 |
+| --- | --- | ---: | ---: |
+| B 站 | 1.568 秒介绍《Closer》，随后用苹果、自由女神像和地球仪分别表现 language、culture、world | 13,429 | 176 |
+| YouTube | 0.333 秒是蓝色片名，9 秒出现粉色云朵和树木，13 秒可见草地 | 9,246 | 98 |
+| Wikimedia Commons | 0.647 秒远景倒计时 00:40，14.167 秒火箭顶部特写 00:26 | 9,572 | 340 |
+
+</details>
+
+<details>
+<summary>✅ 3 条 HTTPS 视频直链和 1 个本地文件也通过了预览测试</summary>
+
+| 来源 | 检查区间 | 扫描帧数 | 读取比例 | 预览耗时 |
+| --- | --- | ---: | ---: | ---: |
+| Blender MP4 | 0–15 秒 | 360 | 29.55% | 4.40 秒 |
+| NASA MP4 | 0–3 秒 | 90 | 1.60% | 3.47 秒 |
+| MDN WebM | 0–1 秒 | 30 | 37.50% | 1.80 秒 |
+| 本地 MP4 | 0–15 秒 | 885 | 本机读取 | 5.01 秒 |
+
+NASA 样本首次看 8 秒触及默认字节上限，改看前 3 秒后成功。MDN 样本全长约 5 秒，只测了 1 秒。
+
+</details>
+
+**未跑通的样本**：TikTok 返回 403，小红书没有可用视频轨，Vimeo 和西瓜视频要求登录或提供 Cookie。[完整实测记录](docs/多平台实测.md) · [支持的格式与限制](docs/MCP.md#视频来源)
+
+## 让 Agent 安装
+
+点击代码块右上角复制，把整段发给能操作你电脑的 Agent。无需手动下载。
+
+```text
+请在 Windows 上安装视频放大镜 v0.3.0。下载安装包并解压到固定目录：
+https://github.com/ROTl24/video-lens/releases/download/v0.3.0/VideoLens-v0.3.0.zip
+按包内 INSTALL.md 检查 uv 和 Codex CLI，配置快速模式并注册 douyin-lens MCP。
+确认能列出包括 video_inspect 在内的 9 个工具，告诉我安装位置和启动命令。
+```
+
+**启动快速模式**：在项目目录运行，粘贴链接或文件路径后提问。同一段视频可以连续问。
+
+```powershell
+uv run --frozen python watch.py
+```
+
+默认看前 15 秒。快速模式不会自行补帧。要放大局部、测运动或听原声，用[常规 MCP](docs/MCP.md)。
 
 ## 抖音实测：三种方式差多少？
 
@@ -59,28 +112,6 @@ v0.2.0 对照：同一模型看 5 条视频的前 15 秒，每条测两轮。前
 </details>
 
 [测试方法与失分原因](docs/快速模式实测.md) · [原题和评分点](docs/multi-video.json) · 逐次回答和用量：[只发链接](docs/link-comparison.json) / [传整片与快速模式](docs/quick-comparison.json)
-
-## 让 Agent 安装
-
-点右上角复制，把整段发给能操作你电脑的 Agent。**多平台版需要 v0.3.0**，发布前请附上本地压缩包，或在项目目录里发送。[已发布的 v0.2.0](https://github.com/ROTl24/video-lens/releases/download/v0.2.0/VideoLens-v0.2.0.zip) 仅支持抖音。
-
-```text
-请在 Windows 上安装视频放大镜。优先用我提供的项目目录或压缩包，
-否则从这里下载最新稳定版的 ZIP：
-https://github.com/ROTl24/video-lens/releases/latest
-如果版本低于 v0.3.0，请先提醒我它仅支持抖音。
-如有压缩包，先解压到固定目录。按 INSTALL.md 检查 uv 和 Codex CLI，
-配置快速模式并注册 douyin-lens MCP，确认能列出包括 video_inspect 在内的 9 个工具。
-告诉我安装版本、支持的视频来源、安装位置和启动命令。
-```
-
-**启动快速模式**：在项目目录运行，粘贴链接或文件路径后提问。同一段视频可以连续问。
-
-```powershell
-uv run --frozen python watch.py
-```
-
-默认看前 15 秒。快速模式不会自行补帧。要放大局部、测运动或听原声，用[常规 MCP](docs/MCP.md)。
 
 ## 同类项目对比
 
