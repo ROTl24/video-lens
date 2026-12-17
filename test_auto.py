@@ -96,7 +96,7 @@ class TestAuto(TestCase):
         args = argparse.Namespace(link=MEDIA, mode="auto", start=0, end=None,
                                   question="哪个步骤变了", json=True, allow_full=False)
         output = StringIO()
-        with patch("overview.text_strips", return_value=[]), patch("watch.reader_command", return_value=["reader"]), \
+        with patch("overview.timeline_text", return_value=([], None)), patch("watch.reader_command", return_value=["reader"]), \
                 patch("auto_reader.launch", return_value=nullcontext()), \
                 patch("auto_reader.read", side_effect=reader), redirect_stdout(output):
             asyncio.run(watch.watch(args))
@@ -141,7 +141,7 @@ class TestAuto(TestCase):
         args = argparse.Namespace(link=MEDIA, mode="auto", start=0, end=None,
                                   question="画面", json=False, allow_full=False)
         with patch("watch.reader_command", side_effect=RuntimeError("missing CLI")), \
-                patch("overview.text_strips", return_value=[]), self.assertRaises(BaseExceptionGroup):
+                patch("overview.timeline_text", return_value=([], None)), self.assertRaises(BaseExceptionGroup):
             asyncio.run(watch.watch(args))
         self.assertTrue(self.calls)
         self.assertFalse(server.active)

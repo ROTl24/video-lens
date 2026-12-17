@@ -42,11 +42,18 @@ def _bursts(keys, stream):
     return scores
 
 
-def _contrast(a, b):
+def _thumbnail(image):
+    return cv2.resize(image, (64, 36), interpolation=cv2.INTER_AREA)
+
+
+def _distance(left, right):
     """Both cuts and small local changes (e.g. new lettering) are useful."""
-    small = [cv2.resize(frame, (64, 36), interpolation=cv2.INTER_AREA) for frame in (a, b)]
-    diff = cv2.absdiff(*small)
+    diff = cv2.absdiff(left, right)
     return float(diff.mean() + .3 * diff.reshape(6, 6, 8, 8, 3).mean(axis=(1, 3, 4)).max())
+
+
+def _contrast(a, b):
+    return _distance(_thumbnail(a), _thumbnail(b))
 
 
 def _windows(lens, samples, keys, stream):
@@ -204,6 +211,26 @@ def _samples(lens, media):
     return sorted(frames.items()), _windows(lens, samples, keys, stream)
 
 
+def _complement(candidates, settled, anchors, limit):
+    """Fill spare slots with new visual states, not just evenly spaced instants."""
+    chosen = list(settled)
+    thumbs = {t: _thumbnail(image) for t, image in candidates.items()}
+    covered = {t: _thumbnail(image) for t, image in anchors.items()}
+    covered.update((t, thumbs[t]) for t in chosen)
+
+    def novelty(t):
+        # A return to an earlier state can separate two identical actions.
+        # Break visual ties by filling the largest uncovered time gap.
+        return (min(_distance(thumbs[t], seen) for seen in covered.values()),
+                min(abs(t - previous) for previous in covered))
+
+    while len(chosen) < limit:
+        best = max((t for t in thumbs if t not in chosen), key=novelty)
+        chosen.append(best)
+        covered[best] = thumbs[best]
+    return {t: candidates[t] for t in sorted(chosen)}
+
+
 def _refine(lens, frames, windows):
     """Use the same frame-by-frame change detector as a short explicit clip."""
     details = []
@@ -215,23 +242,19 @@ def _refine(lens, frames, windows):
         # localized changes and motion. Share one small pool of extra tiles.
         targets = [t for t in lens.targets if t not in frames]
         limit = min(12 // len(windows), max(2, math.ceil((end - start) * 2)))
-        if len(targets) > limit:
-            # Keep each scene's sharpest representative before adding
-            # context. Do not accidentally discard a brief settled state.
-            settled = [s["frame"] for s in scan["scenes"] if s["frame"] in targets]
-            if len(settled) >= limit:
-                picks = np.linspace(0, len(settled) - 1, limit).round().astype(int)
-                targets = [settled[i] for i in picks]
-            else:
-                while len(settled) < limit:
-                    covered = [start, *settled, end]
-                    settled.append(max((t for t in targets if t not in settled),
-                                       key=lambda t: min(abs(t - x) for x in covered)))
-                targets = sorted(settled)
         if not targets:
             continue
+        # Keep each scene's sharpest representative before adding context.
+        settled = [s["frame"] for s in scan["scenes"] if s["frame"] in targets]
+        if len(settled) >= limit:
+            picks = np.linspace(0, len(settled) - 1, limit).round().astype(int)
+            targets = [settled[i] for i in picks]
         with lens.container() as media:
-            frames.update(lens._panels(media, start, end, targets, convert=_bounded, seek_to=seek))
+            panels = dict(lens._panels(media, start, end, targets, convert=_bounded, seek_to=seek))
+        if len(panels) > limit:
+            edges = {edge: frames[min(frames, key=lambda t: abs(t - edge))] for edge in (start, end)}
+            panels = _complement(panels, [t for t in settled if t in panels], edges, limit)
+        frames.update(panels)
     return details
 
 
@@ -240,22 +263,21 @@ def _different(samples, protected=()):
     selected = []
     previous = None
     for i, (stamp, image) in enumerate(samples):
-        thumb = cv2.resize(image, (64, 36), interpolation=cv2.INTER_AREA)
+        thumb = _thumbnail(image)
         if previous is not None and i != len(samples) - 1 and stamp not in protected:
             diff = cv2.absdiff(previous, thumb)
             mean, peak = diff.mean(), diff.max()
-            if mean < 2 and peak < 36:
-                continue
-            if (stamp - selected[-1][0] < .8 and mean < 12
+            if (mean < 2 and peak < 36) or (stamp - selected[-1][0] < .8 and mean < 12
                     and peak < 160 and np.mean(diff > 50) < .05):
-                continue
+                # A small, high-contrast mark can disappear at overview scale.
+                # Check only borderline duplicates, without another video read.
+                a, b = (cv2.resize(f, (192, 108), interpolation=cv2.INTER_AREA)
+                        for f in (selected[-1][1], image))
+                if cv2.blur(cv2.absdiff(a, b), (3, 3)).max() < 64:
+                    continue
         selected.append((stamp, image))
         previous = thumb
     return selected
-
-
-def _labels(samples):
-    return overview.read_labels([(t, crop) for t, frame in samples for crop in overview.text_strips(frame)])
 
 
 def overview_auto(lens, *, ocr):
@@ -283,23 +305,28 @@ def overview_auto(lens, *, ocr):
 
     frames = dict(samples)
     labels = []
+    zoom = None
     if windows and ocr:
         # Only the main thread touches the decoder and byte cache. Read the
         # first batch of text while scanning the selected windows.
         with ThreadPoolExecutor(max_workers=1) as pool:
-            pending = pool.submit(_labels, samples)
+            pending = pool.submit(overview.timeline_text, samples)
             details = _refine(lens, frames, windows)
-            labels = pending.result()
+            labels, zoom = pending.result()
         initial = {t for t, _ in samples}
-        labels.extend(_labels([(t, frame) for t, frame in frames.items() if t not in initial]))
+        extra, detail = overview.timeline_text((t, frame) for t, frame in frames.items() if t not in initial)
+        labels.extend(extra)
+        if detail and (not zoom or detail[0] > zoom[0]):
+            zoom = detail
     else:
         details = _refine(lens, frames, windows)
         if ocr:
-            labels = _labels(samples)
+            labels, zoom = overview.timeline_text(samples)
     hints, lines = overview.merge_labels(labels)
-    selected = _different(sorted(frames.items()), protected=hints)
+    protected = {*hints, zoom[1]} if zoom else hints
+    selected = _different(sorted(frames.items()), protected=protected)
     data, sheet = overview.overview(selected, count=len(selected), ocr=ocr,
-                                    recognized=(hints, lines), pixels=1_000_000)
+                                    recognized=(hints, lines), pixels=1_000_000, zoom=zoom)
     edges = [0, *data["times"], lens.stop]
     gap = max(zip(edges, edges[1:]), key=lambda pair: pair[1] - pair[0])
     return dict(start=0, end=lens.stop, count=count, coverage=coverage,

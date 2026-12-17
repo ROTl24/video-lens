@@ -141,8 +141,8 @@ async def auto_answer(read, data, sheet, question, client, link, *, emit):
     permission = ("局部补看后仍缺证据，允许最后用 whole=true 完整扫描。" if data["can_scan"]
                   else "不允许调用 whole。")
     prompt = (
-        f"全长 {data['end']:.3f} 秒。按拼图和识字线索的时间核对先后；采样点不代表事件起止，不推断空档。"
-        f"仅当现有画面不足以解决问题时，用 review_video 合并补看最多 {limit} 个时刻，可选格子之间。"
+        f"全长 {data['end']:.3f} 秒。用拼图和文字的时间戳串起变化，关键步骤标秒数。重复时间为局部放大，不推断空档。"
+        f"证据够用就直接答，不为扩写补看。缺关键依据才用 review_video 合并补看最多 {limit} 个时刻，可选格子之间。"
         f"仅当疑点在同一区域时裁剪。{permission}\n{task}")
 
     async def inspect(args):

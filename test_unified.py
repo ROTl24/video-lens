@@ -8,12 +8,13 @@ from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import AsyncMock, patch
 
+import cv2
 import numpy as np
 
-from adaptive import _bursts, _different, _windows
+from adaptive import _bursts, _complement, _different, _windows
 from intent import clip_for
 from lens import Lens
-from overview import merge_labels, overview
+from overview import merge_labels, overview, timeline_text
 import server
 from source import Unavailable
 from test_lens import MEDIA, fixture, transport
@@ -81,6 +82,67 @@ class TestIntent(TestCase):
 
 
 class TestEvidence(TestCase):
+    def test_spare_slot_recovers_a_brief_state_not_a_repeat_at_the_midpoint(self):
+        base = np.full((180, 320, 3), 22, np.uint8)
+        marked = base.copy()
+        marked[70:95, 65:112] = 250
+        candidates = {.1: base, .2: marked, 1.: base + 2, 1.9: base + 4}
+        chosen = _complement(candidates, [.1, 1.9], {0: base, 2: base}, 3)
+        self.assertEqual(list(chosen), [.1, .2, 1.9])
+        self.assertIs(chosen[.2], marked)
+
+    def test_repeated_action_keeps_the_return_to_baseline(self):
+        off = np.full((180, 320, 3), 30, np.uint8)
+        on = off.copy()
+        on[75:87, 100:112] = 220
+        edges = {0: off, 1.5: off}
+        candidates = {.067: off, .3: on, .6: off, .867: on, 1.267: off}
+        chosen = _complement(candidates, [.867], edges, 3)
+        selected = _different(sorted((edges | chosen).items()))
+        self.assertEqual([t for t, _ in selected], [0, .3, .6, .867, 1.5])
+
+    def test_small_local_change_survives_without_keeping_noise(self):
+        base = np.zeros((432, 768, 3), np.uint8)
+        changed = base.copy()
+        changed[60:68, 90:98] = 255
+        grain = base.copy()
+        grain[64, 94] = 255
+        result = _different([(0, base), (.1, grain), (.2, changed), (.3, base)])
+        self.assertEqual([t for t, _ in result], [0, .2, .3])
+
+    def test_dense_lines_share_one_original_crop_and_one_detection_pass(self):
+        image = np.zeros((360, 640, 3), np.uint8)
+        image[96:177, 70:510] = 210
+        boxes = [[[80, y], [500, y], [500, y+16], [80, y+16]]
+                 for y in (100, 120, 140, 160, 320)]
+        with patch("overview.engine") as engine:
+            reader = engine.return_value
+            reader.side_effect = [(boxes[:2], None), (boxes, None)]
+            reader.get_crop_img_list.return_value = [image[:10], image[:10]]
+            reader.text_rec.return_value = [("x", .98)] * 4, None
+            labels, zoom = timeline_text([(1., image), (2., image)])
+            self.assertEqual(reader.call_count, 2)
+            reader.text_rec.assert_called_once()
+            self.assertEqual(len(labels), 4)
+        _, time, crop = zoom
+        self.assertEqual(time, 2.)
+        self.assertTrue(np.shares_memory(crop, image))
+        self.assertEqual(crop.shape[:2], (85, 429))  # the isolated fifth line isn't in the crop
+
+    def test_zoom_shares_grid_budget_and_never_replaces_a_timestamp(self):
+        for h, w in [(540, 960), (960, 540)]:
+            with self.subTest(size=(h, w)):
+                frames = [(i, np.full((h, w, 3), 40 + 5 * i, np.uint8)) for i in range(33)]
+                zoom = (120., 2, np.full((300, 480, 3), 255, np.uint8))
+                data, raw = overview(iter(frames), ocr=True, count=len(frames), pixels=1_000_000,
+                                     recognized=({}, {}), zoom=zoom)
+                sheet = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_GRAYSCALE)
+                self.assertEqual(data["times"], list(range(33)))
+                self.assertLess(sheet.size, 1_300_000)
+                self.assertGreater((sheet > 248).sum(), 60_000)
+                for i in range(len(frames)):
+                    self.assertGreater((sheet == 40 + 5 * i).sum(), 10_000)
+
     def test_merge_keeps_first_text_small_changes_and_endpoints(self):
         base = np.zeros((36, 64, 3), np.uint8)
         flash = base.copy()
