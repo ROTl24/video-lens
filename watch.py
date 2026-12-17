@@ -133,7 +133,9 @@ def _caption_evidence(data):
 
 
 async def auto_answer(read, data, sheet, question, client, link, *, emit):
-    task = f"问题：{question}\n识字线索：\n{_caption_evidence(data)}"
+    task = (f"识字线索（仅供核对）：\n{_caption_evidence(data)}\n"
+            "按用户要求直接交付一份结果，默认约 400 字。把关键细节和作用写进对应步骤，只说一次，不附长文转录。\n"
+            f"问题：{question}")
     if "suggested_focus_count" not in data:
         scope = f"只看 [{data['start']},{data['end']}) 秒。每格标注实际秒数。"
         return await read(scope + "\n" + task, sheet, None)
@@ -141,9 +143,9 @@ async def auto_answer(read, data, sheet, question, client, link, *, emit):
     permission = ("局部补看后仍缺证据，允许最后用 whole=true 完整扫描。" if data["can_scan"]
                   else "不允许调用 whole。")
     prompt = (
-        f"全长 {data['end']:.3f} 秒。用拼图和文字的时间戳串起变化，关键步骤标秒数。重复时间为局部放大，不推断空档。"
-        f"证据够用就直接答，不为扩写补看。缺关键依据才用 review_video 合并补看最多 {limit} 个时刻，可选格子之间。"
-        f"仅当疑点在同一区域时裁剪。{permission}\n{task}")
+        f"全长 {data['end']:.3f} 秒。按时间串起关键步骤，只标重要转折的约秒数。重复时间为放大图，不推断空档。"
+        f"非必要不补看；若缺少回答必需的依据，合并补看最多 {limit} 个时刻，可选格间，仅同一区域可裁剪。"
+        f"{permission}\n{task}")
 
     async def inspect(args):
         whole = args.get("whole", False)

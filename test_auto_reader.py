@@ -53,11 +53,19 @@ class TestAutoReader(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(Path(launch.call_args.kwargs["cwd"]).exists())
         self.assertIn("mcp_servers.example.enabled=false", launch.call_args.args)
         self.assertNotIn("exec", launch.call_args.args)
+        self.assertIn("model_verbosity=low", launch.call_args.args)
+        for tool in ("image_generation", "view_image", "tool_suggest", "sleep_tool"):
+            self.assertIn(f"features.{tool}=false", launch.call_args.args)
+        if flags:
+            self.assertIn('model_reasoning_effort="medium"', launch.call_args.args)
         proc.stdin.close.assert_called_once()
         messages = [json.loads(c.args[0]) for c in proc.stdin.write.call_args_list]
         self.assertEqual(messages[2]["params"]["model"], "demo" if flags else None)
         self.assertTrue(messages[2]["params"]["ephemeral"])
+        self.assertEqual(messages[2]["params"]["environments"], [])
         self.assertEqual(len(messages[2]["params"]["dynamicTools"]), int(inspect is not None))
+        if inspect is not None:
+            self.assertEqual(messages[2]["params"]["dynamicTools"][0]["name"], "review_video")
         self.assertEqual(messages[3]["params"]["input"][1]["url"], "data:image/jpeg;base64,bWFpbg==")
         return messages[4:]
 

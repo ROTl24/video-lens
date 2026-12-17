@@ -6,7 +6,7 @@ from io import StringIO
 import json
 import re
 from unittest import TestCase
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 import httpx
 
@@ -117,6 +117,24 @@ class TestAuto(TestCase):
         self.assertNotIn("focus", report)
         self.assertEqual(report["usage"]["input_tokens"], 17)
         self.assertEqual(report["close"]["media_bytes"], report["preview"]["media_bytes"])
+
+    def test_question_and_full_evidence_reach_the_reader_once(self):
+        data = dict(start=0, end=18.5, suggested_focus_count=2, can_scan=False,
+                    ocr_hints={"0.25": ["A", "B"], "11.125": ["B", "C"]})
+        reader = AsyncMock(return_value=("ok", {"input_tokens": 14}))
+        question = "按原格式详细描述变化"
+        asyncio.run(watch.auto_answer(reader, data, b"exact-sheet", question, None, MEDIA,
+                                      emit=None))
+        reader.assert_awaited_once()
+        prompt, sheet, inspect = reader.await_args.args
+        self.assertEqual(sheet, b"exact-sheet")
+        self.assertEqual(prompt.count(question), 1)
+        self.assertEqual(prompt.count('0.250s ["A","B"]\n11.125s ["B","C"]'), 1)
+        self.assertNotIn(MEDIA, prompt)
+        with self.assertRaisesRegex(RuntimeError, "扩读"):
+            asyncio.run(inspect({"whole": True}))
+        with self.assertRaisesRegex(RuntimeError, "焦点数量"):
+            asyncio.run(inspect({"times": [1, 2, 3]}))
 
     def test_incremental_review_and_cumulative_usage(self):
         async def review(command, prompt, sheet, inspect):
