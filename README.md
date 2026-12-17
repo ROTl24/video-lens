@@ -4,7 +4,7 @@
 
 粘贴公开抖音链接，让 AI 看清一闪而过的按键和字幕。快速模式按需分段读取，把关键画面、时间和文字线索一起交给 Codex。
 
-[下载 v0.2.0](https://github.com/ROTl24/video-lens/releases/download/v0.2.0/VideoLens-v0.2.0.zip) · [让 Agent 安装](#让-agent-安装) · [手动安装](INSTALL.md)
+[让 Agent 安装](#让-agent-安装) · [下载 v0.2.0](https://github.com/ROTl24/video-lens/releases/download/v0.2.0/VideoLens-v0.2.0.zip) · [手动安装](INSTALL.md)
 
 ## 发链接、传整片，还是用 MCP？
 
@@ -52,11 +52,13 @@
 
 ## 让 Agent 安装
 
-解压后用 Agent 打开项目文件夹，点代码块右上角复制：
+点右上角复制，把整段发给能操作你电脑的 Agent，无需手动下载。
 
 ```text
-按 INSTALL.md 安装视频放大镜，检查 uv 和 Codex CLI，
-配置快速模式并登记 MCP，确认能列出包括 video_inspect 在内的 9 个工具。
+请帮我在 Windows 上安装视频放大镜。下载安装包并解压到固定目录：
+https://github.com/ROTl24/video-lens/releases/download/v0.2.0/VideoLens-v0.2.0.zip
+按包内 INSTALL.md 检查 uv 和 Codex CLI，配置快速模式并注册 douyin-lens MCP。
+确认能列出包括 video_inspect 在内的 9 个工具，再告诉我安装位置和启动命令。
 ```
 
 **启动快速模式**：在项目目录运行，粘贴链接后提问。同一段视频可以连续问。
