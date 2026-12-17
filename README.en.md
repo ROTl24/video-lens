@@ -1,54 +1,53 @@
 # VideoLens
 
-[简体中文](README.md) · **English** · [Download v0.4.0](https://github.com/ROTl24/video-lens/releases/download/v0.4.0/VideoLens-v0.4.0.zip)
+[简体中文](README.md) · **English** · [Download v0.5.0](https://github.com/ROTl24/video-lens/releases/download/v0.5.0/VideoLens-v0.5.0.zip)
 
 **A better way for AI to watch videos.** Give Codex a public video URL or a local file path. VideoLens reads online videos in segments and scans the clip locally for keystrokes, subtitles and scene changes.
 
-**[Install](#install-with-an-agent)** · [Ask about a video](#ask-about-a-video) · [18 runs](#v040-benchmark) · [Platforms](#v030-tests-across-eight-platforms) · [Fast Mode tests](#douyin-three-ways-to-ask-about-the-same-clip) · [Compare](#how-videolens-compares)
+**[Install](#install-with-an-agent)** · [Ask about a video](#ask-about-a-video) · [Four-way benchmark](#v050-four-way-benchmark) · [Platforms](#v030-tests-across-eight-platforms) · [Fast Mode tests](#douyin-three-ways-to-ask-about-the-same-clip) · [Compare](#how-videolens-compares)
 
-## v0.4.0 benchmark
+## v0.5.0 four-way benchmark
 
-**VideoLens averaged 30.17 seconds per answer**, compared with 148.68 seconds for a link alone and 64.38 seconds for a full download.
+**VideoLens averaged 26.12 seconds per answer, covering all 24 core facts and 18 of 24 finer details.** Compared with giving the agent a full download, it took **63.1% less time**, read **86.4% less video data** and used **70.9% fewer uncached input tokens**.
 
-We used the same model (GPT-6.3 Astra, medium) for a Blender short, a cooking tutorial and a PeerTube explainer. Two questions per video, no timestamps, three workflows: **18 runs**.
+| Metric | Link only | Full download + agent | Before | **v0.5.0** |
+| :--- | ---: | ---: | ---: | ---: |
+| Core facts covered | 20/24 | 22/24 | 23/24 | **24/24** |
+| Finer details covered | 11/24 | 17/24 | 14/24 | **18/24** |
+| Contradictions | 1 | 1 | 0 | **0** |
+| Mean time | 161.11 s | 70.86 s | 39.49 s | **26.12 s** |
+| Mean media read | Not measured | 21.23 MB | 2.90 MB | **2.90 MB** |
+| Mean uncached input tokens | 17,223 | 17,203 | 5,820 | **5,014** |
+| Mean output tokens | 2,756.5 | 1,684.7 | 830.8 | **419.2** |
 
-| Metric | Link only | Full download + agent | VideoLens |
-| :--- | ---: | ---: | ---: |
-| Visual facts covered | 19/24 | 23/24 | **24/24** |
-| Share of facts covered | 79.2% | 95.8% | **100%** |
-| Mean time | 148.68 s | 64.38 s | **30.17 s** |
-| Mean media read | Not measured | 21.23 MB | **3.37 MB** |
-| Mean input tokens | 179,983 | 89,398 | **8,259** |
-| Mean uncached input tokens | 18,309 | 18,480 | **6,022** |
+**What changed with the same frames?** When asked to write a prompt for the Blender short, the earlier agent said the taxi suddenly disappeared. The new one described the cursor selecting and deleting the taxi. Both saw the same frames and OCR hints.
 
-### Savings with VideoLens
+<details>
+<summary>Time by question and how we scored the answers</summary>
 
-| Metric | vs. link only | vs. full download |
-| :--- | ---: | ---: |
-| Time | **79.7%** less | **53.1%** less |
-| Media read | Not measured | **84.1%** less |
-| Uncached input tokens | **67.1%** fewer | **67.4%** fewer |
+| Mean time | Link only | Full download + agent | Before | **v0.5.0** |
+| :--- | ---: | ---: | ---: | ---: |
+| What is this video about? | 142.13 s | 35.58 s | 26.99 s | **25.63 s** |
+| What prompt could recreate this video? | 180.09 s | 106.14 s | 51.98 s | **26.60 s** |
 
-### Mean time by question
+- **Sample:** A Blender short, a cooking tutorial and a PeerTube explainer. GPT-6.3 Astra (medium) answered both questions for each video without timestamps. Six runs per workflow, 24 in total.
+- **Baselines:** The first two workflows used no MCP. “Before” is the [development build](https://github.com/ROTl24/video-lens/commit/6667aa7d3d839d86649831f30c8675caca82cc9f) just before the reader update, not v0.4.0. Mean time fell by 33.9% from that build, though two summaries took slightly longer.
+- **Scoring:** A separate agent graded anonymized answers against four core facts and four finer details per answer. Omissions are distinct from contradictions. We scored how well a prompt preserved video content, not whether it matched the creator’s original wording.
+- **Usage:** Timings include retrieval, tool calls, generation and any full download. Media bytes exclude network overhead. Link-only traffic could not be measured consistently. Token counts are averages per request.
 
-| Question | Link only | Full download + agent | VideoLens |
-| :--- | ---: | ---: | ---: |
-| What is this video about? | 122.07 s | 29.78 s | **18.86 s** |
-| What prompt could recreate this video? | 175.28 s | 98.99 s | **41.49 s** |
+</details>
 
-**100% refers to four visual checks per answer** on this sample. We did not score precise shot timing or recovery of the creator’s original prompt. Timing includes tool calls, generation and any full download. Media bytes exclude network overhead.
-
-[All 18 runs, scoring criteria and methodology (Chinese)](docs/benchmark-v0.4.0.md)
+[All 24 runs and scoring criteria (Chinese)](docs/benchmark-v0.5.0.md) · [v0.4.0 benchmark (Chinese)](docs/benchmark-v0.4.0.md)
 
 ## Install with an agent
 
 Copy this block into an agent that can run commands on your Windows PC, or use [manual setup](#manual-setup).
 
 ```text
-Install VideoLens v0.4.0 on Windows. Download this ZIP and extract it to a permanent folder:
-https://github.com/ROTl24/video-lens/releases/download/v0.4.0/VideoLens-v0.4.0.zip
-Follow INSTALL.md in the ZIP. Check uv and Codex CLI, set up Auto,
-and register the douyin-lens MCP server. Verify that all 9 tools are listed,
+Install VideoLens v0.5.0 on Windows. Download this ZIP and extract it to a permanent folder:
+https://github.com/ROTl24/video-lens/releases/download/v0.5.0/VideoLens-v0.5.0.zip
+Follow INSTALL.md to check uv and Codex CLI, sync dependencies and register douyin-lens.
+Check any existing registration before replacing it. Verify that all 9 MCP tools are listed,
 including video_inspect. Tell me where you installed it and how to start it.
 ```
 
@@ -241,7 +240,7 @@ An explicit clip can span up to **16 seconds**. Timeline previews can cover long
 
 ## Manual setup
 
-On Windows, install `uv` and sign in to Codex CLI. Extract the [v0.4.0 ZIP](https://github.com/ROTl24/video-lens/releases/download/v0.4.0/VideoLens-v0.4.0.zip). Open PowerShell in the folder containing `pyproject.toml` and run:
+On Windows, install `uv` and sign in to Codex CLI. Extract the [v0.5.0 ZIP](https://github.com/ROTl24/video-lens/releases/download/v0.5.0/VideoLens-v0.5.0.zip). Open PowerShell in the folder containing `pyproject.toml` and run:
 
 ```powershell
 uv sync --frozen --python 3.13

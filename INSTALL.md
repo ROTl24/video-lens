@@ -10,7 +10,7 @@ uv sync --frozen --python 3.13
 
 ## 2. 直接提问
 
-**v0.4.0 默认使用 Auto。** 在解压后含 `watch.py` 的目录启动，不需要先登记 MCP。需要登录 Codex CLI，支持 app-server 动态工具与同轮图片输入（实测 0.177.4）。
+**v0.5.0 默认使用 Auto。** 在解压后含 `watch.py` 的目录启动，不需要先登记 MCP。需要登录 Codex CLI，支持 app-server 动态工具与同轮图片输入（实测 0.177.4）。
 
 ```powershell
 uv run --frozen python watch.py
