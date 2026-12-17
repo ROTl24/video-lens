@@ -2,15 +2,25 @@
 
 更好的AI看视频工具
 
-粘贴公开抖音链接，让 AI 看清一闪而过的按键和字幕。快速模式按需分段读取，把关键画面、时间和文字线索一起交给 Codex。
+把**公开视频链接或本地文件路径**发给 AI，问它哪一秒换了字幕、按了什么键。快速模式只把关键画面、时间和识字线索交给 Codex，网络视频默认分段读取。
 
-[让 Agent 安装](#让-agent-安装) · [下载 v0.2.0](https://github.com/ROTl24/video-lens/releases/download/v0.2.0/VideoLens-v0.2.0.zip) · [手动安装](INSTALL.md)
+[让 Agent 安装](#让-agent-安装) · [手动安装](INSTALL.md) · [多平台实测](docs/多平台实测.md)
 
-## 发链接、传整片，还是用 MCP？
+## v0.3.0 能看哪些视频？
+
+✅ **平台作品页**：抖音、B 站、YouTube、TED、Streamable、Wikimedia Commons、Internet Archive、PeerTube（Framatube）。
+
+✅ **视频直链**：实测可分段读取 MP4 和 WebM 的 HTTPS 地址。
+
+✅ **本地文件**：直接输入视频路径，不上传整片。
+
+同样看前 15 秒，B 站样本读取了视频轨的 **2.35%**，YouTube 样本读取了 **2.38%**。这两条取到的是纯画面，不能提取原声。更多格式和平台限制见[视频来源](docs/MCP.md#视频来源)。
+
+## 抖音实测：三种方式差多少？
 
 **不用 MCP，只发抖音链接，Codex 也能看。** 10 次实测，它都自己打开网页、截取画面。换成 VideoLens 快速模式，平均少等 **92.88 秒**，未缓存输入 Token 少 **46.9%**。
 
-同一模型看 5 条视频的前 15 秒，每条测两轮。前两组不用 MCP。每组共 80 个评分点，耗时和 Token 均为单次平均值。
+v0.2.0 对照：同一模型看 5 条视频的前 15 秒，每条测两轮。前两组不用 MCP。每组共 80 个评分点，耗时和 Token 均为单次平均值。
 
 | 实测 | 发链接 | 传整片 | 快速模式 |
 | :--- | ---: | ---: | ---: |
@@ -52,16 +62,19 @@
 
 ## 让 Agent 安装
 
-点右上角复制，把整段发给能操作你电脑的 Agent，无需手动下载。
+点右上角复制，把整段发给能操作你电脑的 Agent。**多平台版需要 v0.3.0**，发布前请附上本地压缩包，或在项目目录里发送。[已发布的 v0.2.0](https://github.com/ROTl24/video-lens/releases/download/v0.2.0/VideoLens-v0.2.0.zip) 仅支持抖音。
 
 ```text
-请帮我在 Windows 上安装视频放大镜。下载安装包并解压到固定目录：
-https://github.com/ROTl24/video-lens/releases/download/v0.2.0/VideoLens-v0.2.0.zip
-按包内 INSTALL.md 检查 uv 和 Codex CLI，配置快速模式并注册 douyin-lens MCP。
-确认能列出包括 video_inspect 在内的 9 个工具，再告诉我安装位置和启动命令。
+请在 Windows 上安装视频放大镜。优先用我提供的项目目录或压缩包，
+否则从这里下载最新稳定版的 ZIP：
+https://github.com/ROTl24/video-lens/releases/latest
+如果版本低于 v0.3.0，请先提醒我它仅支持抖音。
+如有压缩包，先解压到固定目录。按 INSTALL.md 检查 uv 和 Codex CLI，
+配置快速模式并注册 douyin-lens MCP，确认能列出包括 video_inspect 在内的 9 个工具。
+告诉我安装版本、支持的视频来源、安装位置和启动命令。
 ```
 
-**启动快速模式**：在项目目录运行，粘贴链接后提问。同一段视频可以连续问。
+**启动快速模式**：在项目目录运行，粘贴链接或文件路径后提问。同一段视频可以连续问。
 
 ```powershell
 uv run --frozen python watch.py
@@ -73,19 +86,19 @@ uv run --frozen python watch.py
 
 | 项目 | 最适合做什么 | 怎么读取视频 | 怎么选画面 |
 | --- | --- | --- | --- |
-| **VideoLens** | **看清闪过的按键和文字** | **按需读取抖音片段** | **逐帧找变化，按时间回看** |
+| **VideoLens** | **看清闪过的按键和文字** | **网络分段读取或直接读本地文件** | **逐帧找变化，按时间回看** |
 | [douyin-video-read](https://github.com/52Siriyue/douyin-video-read/blob/8e046b1912b8db35970f7f23dc185a3db4112329/SKILL.md) | 整理抖音章节和画面字幕 | 浏览器加载抖音视频 | 默认每 1.5 秒截一张 |
 | [video-insight](https://github.com/yunzhi-chu/video-insight/blob/48f9dbb8443a4e729b1b621837ee0b16ac79a2bc/README.md) | 结合语音和画面做笔记 | 先下载整片 | 按场景选帧或指定时间 |
 | [video-extract-mcp](https://github.com/yanlingLabs/video-extract-mcp/blob/32d1861aaebcee4ccdfa2a459b2990e3d30d04c0/README.md) | 批量提取字幕和关键帧 | 按来源下载片段或整片 | 按场景和文字变化选帧 |
 | [Douyin Video Frame OCR](https://github.com/714508354/douyin-video-frame-ocr-skill/blob/5fc0252f76cb73f0f4b6515770fa8e1b020b6d6e/README.md) | 把文字卡片转成文档 | 读取本地视频 | 默认每秒截一张 |
 | [douyin-mcp-server](https://github.com/yzfly/douyin-mcp-server/blob/b0bb8b1fbe4f514bf28099b1471928ebb3716ad2/README.md) | 把抖音口播转成文字 | 先下载整片 | 只处理音轨 |
 
-VideoLens [单次最多扫描 16 秒](docs/MCP.md)。视频源不支持分段时会停止，不会改为下载整片。
+VideoLens [单次最多扫描 16 秒](docs/MCP.md)。网络视频不支持分段时默认停止，只有得到明确授权后，才可把不超过 32 MiB 的整片读入内存。
 
 <details>
 <summary>查看对比依据和使用限制</summary>
 
-- **VideoLens**：默认每次会话最多读取视频的 45%。用户明确允许读到整片时，独立预览可[按需扩读](docs/MCP.md)，仍不超过 32 MiB。可测量画面平移、缩放和旋转，能提取原声，不做语音转写。
+- **VideoLens**：网络视频默认每次会话最多读取所选轨道的 45%，且不超过 32 MiB；本地文件不受网络额度限制。可测量画面平移、缩放和旋转，能提取已有音轨，不做语音转写。
 - **douyin-video-read**：[截图间隔可调](https://github.com/52Siriyue/douyin-video-read/blob/8e046b1912b8db35970f7f23dc185a3db4112329/scripts/capture_frames.py#L180-L229)。按默认间隔推算，9 秒之后下一张是 10.5 秒，正好跳过下图两个按键出现的时刻。
 - **video-insight**：支持抖音、B 站和 YouTube。即使只看一段，首次取画面时也会[先下载视频，再按时间段取帧](https://github.com/yunzhi-chu/video-insight/blob/48f9dbb8443a4e729b1b621837ee0b16ac79a2bc/scripts/watch.py#L186-L265)。可开启画面文字识别。
 - **video-extract-mcp**：支持语音转写和定点取帧。部分分段请求失败时会[尝试下载整片](https://github.com/yanlingLabs/video-extract-mcp/blob/32d1861aaebcee4ccdfa2a459b2990e3d30d04c0/src/resolve/ytdlp.ts#L559-L578)。项目列出的实测平台不含抖音。

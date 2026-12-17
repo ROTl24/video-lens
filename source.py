@@ -1,4 +1,4 @@
-"""Public Douyin share page -> identity-checked playback track -> bounded Range reads."""
+"""Douyin's native resolver and bounded media reads shared by all web sources."""
 import json
 import re
 from contextlib import contextmanager
@@ -31,13 +31,19 @@ def share_url(text):
     return "https://www.iesdouyin.com/share/video/" + url.rstrip("/").split("/")[-1] + "/"
 
 
+def public_url(url):
+    target = httpx.URL(url)
+    if (target.scheme != "https" or not target.host or target.userinfo
+            or target.port not in (443, None) or "%" in target.host):
+        raise Unavailable("仅接受无账号密码、使用标准端口的公开 HTTPS 地址。")
+    return target
+
+
 @contextmanager
 def fetch(client, url, domains, headers=None, *, refresh=None):
     for _ in range(5):
-        target = httpx.URL(url)
-        if target.scheme != "https" or target.userinfo or target.port not in (443, None):
-            raise Unavailable("页面或媒体跳转到了不支持的地址。")
-        if not any(target.host == d or target.host.endswith("." + d) for d in domains):
+        target = public_url(url)
+        if domains and not any(target.host == d or target.host.endswith("." + d) for d in domains):
             # Never contact an off-list host. Resolve the same byte range once more
             # at the original entry, within the existing five-hop limit.
             if not refresh or url == refresh:
@@ -48,8 +54,12 @@ def fetch(client, url, domains, headers=None, *, refresh=None):
             if response.is_redirect and "location" in response.headers:
                 url = urljoin(str(target), response.headers["location"])
                 continue
+            if response.status_code == 416 and headers and headers.get("Range") == "bytes=0-31":
+                # A rejected first probe is not a failed seek or a version change.
+                yield response
+                return
             if response.status_code >= 400:
-                raise Unavailable(f"平台返回 HTTP {response.status_code}，未改用整片下载。")
+                raise Unavailable(f"视频源返回 HTTP {response.status_code}，请检查链接是否仍可公开访问。")
             yield response
             return
     raise Unavailable("链接跳转过多。")
@@ -88,8 +98,12 @@ def resolve(client, url):
 
 class Ranges:
     """Seekable file for FFmpeg. No filesystem fallback; blocks live for one session."""
-    def __init__(self, client, url, *, prefix=False, allow_full=False):
+    def __init__(self, client, url, *, prefix=False, allow_full=False, domains=MEDIA, headers=None):
         self.client = client
+        self.domains = domains
+        self.headers = {"Referer": "https://www.iesdouyin.com/"} if headers is None else headers
+        self.allow_full = allow_full
+        self.complete = False
         self.entry = self.url = url
         self.pos = self.used = self.requests = 0
         self.failure = None
@@ -99,33 +113,71 @@ class Ranges:
         self.limit = min(MAX_BYTES, self.total if allow_full else self.total * 45 // 100)
         self.block_size = min(1024 * 1024, max(4096, self.total // 24))
         self.stream = None
-        if prefix:
-            # Decode a prefix from one validated response. Pull only as far as FFmpeg
-            # needs; replay the same cached bytes when rendering the contact sheet.
+        self.sequential = prefix and not self.complete
+        if self.sequential:
             self.block_size = min(self.block_size, 65536)
-            self.stream = self._chunks(32, self.limit - 1, self.block_size)
+            self.next_offset = 32
 
-    def finish_prefix(self):
+    def _stop_stream(self):
         if self.stream is not None:
             self.stream.close()
             self.stream = None
+
+    def finish_prefix(self):
+        self._stop_stream()
+        self.sequential = False
 
     def close(self):
         self.finish_prefix()
         self.blocks.clear()
         self.entry = self.url = ""
+        self.headers = {}
+
+    def _whole(self, response):
+        # Only for a server ignoring Range on the very first request. Do not mix
+        # an earlier partial track with a new copy, even with user consent.
+        size = int(response.headers.get("content-length", 0))
+        if (response.status_code != 200 or not 1024 <= size <= MAX_BYTES
+                or response.headers.get("content-encoding", "identity") != "identity"):
+            raise Unavailable("整片需有明确长度且不超过 32 MiB。请改用本地视频。")
+        data = bytearray()
+        for part in response.iter_raw(65536):
+            if len(data) + len(part) > size:
+                raise Unavailable("整片实际长度超过声明。")
+            data.extend(part)
+        if len(data) != size:
+            raise Unavailable("整片传输不完整。")
+        self.used = self.total = size
+        self.complete = True
+        return data
 
     def _chunks(self, start, end, chunk_size=65536):
         count = end - start + 1
         if self.used + count > self.limit:
             raise self._limit_error()
-        headers = {"Range": f"bytes={start}-{end}", "Accept-Encoding": "identity",
-                   "Referer": "https://www.iesdouyin.com/"}
-        if self.etag:
+        headers = {**self.headers, "Range": f"bytes={start}-{end}", "Accept-Encoding": "identity"}
+        strong_tag = self.etag and self.etag.startswith('"') and self.etag.endswith('"')
+        if strong_tag:
             headers["If-Range"] = self.etag
         # After the initial probe only refresh a route under the same strong ETag.
-        refresh = self.entry if self.total is None or self.etag else None
-        with fetch(self.client, self.url, MEDIA, headers, refresh=refresh) as r:
+        refresh = self.entry if self.total is None or strong_tag else None
+        with fetch(self.client, self.url, self.domains, headers, refresh=refresh) as r:
+            mime = r.headers.get("content-type", "").lower()
+            if self.total is None and r.status_code != 416 and (mime.startswith("text/") or "mpegurl" in mime):
+                raise Unavailable("这不是可直接读取的视频。请提供支持的平台作品页、视频直链或本地文件。")
+            if self.total is None and r.status_code in (200, 416):
+                if not self.allow_full:
+                    raise Unavailable("视频源不支持分段，未读取视频正文。先征得用户同意，再单独调用 "
+                                      "video_inspect(allow_full=True) 读取整片（最多 32 MiB），或提供本地文件。")
+                self.requests += 1
+                if r.status_code == 416:
+                    r.close()
+                    del headers["Range"]
+                    with fetch(self.client, str(r.url), self.domains, headers) as full:
+                        yield self._whole(full)
+                else:
+                    yield self._whole(r)
+                return
             if r.status_code != 206:
                 raise Unavailable("源未遵守 Range 请求，未读取响应体。")
             interval = re.fullmatch(r"bytes (\d+)-(\d+)/(\d+)", r.headers.get("content-range", ""))
@@ -162,14 +214,22 @@ class Ranges:
         return Unavailable("继续读取会超出会话字节上限，请勿重开会话或反复取帧。" + advice)
 
     def _block(self, start):
-        if self.stream is not None:
-            if start == self.used:
-                block = next(self.stream, None)
-                if block is None:
+        if self.sequential:
+            # Non-faststart MP4: jump to the tail index, then resume one streaming
+            # request at the first missing prefix block. Never re-read cached bytes.
+            if start != self.next_offset:
+                self._stop_stream()
+            if self.stream is None:
+                stop = min(self.total, start + self.limit - self.used)
+                stop = min((p for p in self.blocks if start < p < stop), default=stop)
+                if stop <= start:
                     raise self._limit_error()
-                return block
-            # A tail index or a seek needs random access, not a skipped prefix.
-            self.finish_prefix()
+                self.stream = self._chunks(start, stop - 1, self.block_size)
+            block = next(self.stream, None)
+            if block is None:
+                raise self._limit_error()
+            self.next_offset = start + len(block)
+            return block
         end = min(start + self.block_size, self.total) - 1
         return b"".join(self._chunks(start, end))
 
@@ -186,7 +246,7 @@ class Ranges:
     def read(self, size):
         if not size or self.pos >= self.total or self.failure:
             return b""
-        start = 0 if self.pos < 32 else 32 + (self.pos - 32) // self.block_size * self.block_size
+        start = 0 if self.complete or self.pos < 32 else 32 + (self.pos - 32) // self.block_size * self.block_size
         if start not in self.blocks:
             # FFmpeg may probe again or treat a callback exception as EOF.
             # Let the owner raise it outside the C callback, even after a partial decode.
@@ -208,4 +268,5 @@ class Ranges:
     def stats(self):
         return dict(media_bytes=self.used, track_bytes=self.total, byte_limit=self.limit,
                     fraction=round(self.used / self.total, 6), range_requests=self.requests,
-                    expanded=self.used > self.total * 45 // 100)
+                    expanded=self.used > self.total * 45 // 100,
+                    read_mode="full" if self.complete else "range")

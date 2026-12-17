@@ -80,7 +80,8 @@ def ask(command, data, sheet, question):
 
 def questions(args, command, data, sheet):
     if args.json:
-        stats = {k: data[k] for k in ("start", "end", "count", "media_bytes", "track_bytes", "expanded")}
+        stats = {k: data[k] for k in ("platform", "read_mode", "start", "end", "count",
+                                      "media_bytes", "track_bytes", "expanded")}
         print(json.dumps({"preview": stats}), flush=True)
     while True:
         action = "退出" if args.link else "换视频"
@@ -99,7 +100,7 @@ def questions(args, command, data, sheet):
 async def watch(args):
     command = None
     async with create_connected_server_and_client_session(mcp) as client:
-        while link := args.link or input("抖音链接或分享文案（回车退出）：").strip():
+        while link := args.link or input("视频链接、分享文案或本地路径（回车退出）：").strip():
             request = preview(client, link, start=args.start, end=args.end, allow_full=args.allow_full)
             if command is None:
                 # Prepare the private reader concurrently with the first preview.
@@ -116,11 +117,11 @@ if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="先取一张预览，再把画面和问题一起交给 Codex。")
-    parser.add_argument("link", nargs="?", help="公开抖音链接或分享文案，省略可连续看多条视频")
+    parser.add_argument("link", nargs="?", help="公开平台作品页、HTTPS 视频直链或本地视频路径，省略可连续看多条视频")
     parser.add_argument("question", nargs="?", help="省略可连续提问，复用这段画面")
     parser.add_argument("--start", type=float, default=0)
     parser.add_argument("--end", type=float)
-    parser.add_argument("--allow-full", action="store_true", help="仅在允许按需读到整片时使用，仍限 32 MiB")
+    parser.add_argument("--allow-full", action="store_true", help="明确授权读取整片；不支持分段时可下载到内存，最多 32 MiB")
     parser.add_argument("--json", action="store_true", help="逐行输出预览统计、回答和 Token 用量")
     args = parser.parse_args()
     if args.json and not args.question:

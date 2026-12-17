@@ -22,10 +22,11 @@ SHORT = "https://v.douyin.com/example/"
 MEDIA = "https://v5.douyinvod.com/test.mp4"
 
 
-def fixture(*, cuts=False):
+def fixture(*, cuts=False, fragmented=False):
     # A variable frame rate, a visible single-frame flash, and no audio.
     contents = BytesIO()
-    with av.open(contents, mode="w", format="mp4") as mux:
+    options = {"movflags": "frag_keyframe+empty_moov+default_base_moof"} if fragmented else {}
+    with av.open(contents, mode="w", format="mp4", options=options) as mux:
         video = mux.add_stream("mpeg4", rate=30)
         video.cctx.width, video.cctx.height = 320, 180
         video.cctx.pix_fmt = "yuv420p"
@@ -170,6 +171,15 @@ class TestLens(unittest.TestCase):
         self.assertAlmostEqual(scan["highlight"], 23/30)
         self.assertIn(scan["highlight"], panel_times(scan))
         self.assertNotIn("highlight", v.scan(0, 0.6))
+
+    def test_slow_dissolve_not_hidden_by_early_title(self):
+        scan = dict(start=0, end=15, scenes=[dict(kind="start", frame=1.0)], changes=[])
+        title = np.tile(np.arange(32, dtype=np.uint8) * 7, (18, 1))
+        quiet = [(i, title) for i in range(15)]
+        self.assertEqual(panel_times(scan, quiet), [1.0])
+        anchors = quiet[:6] + [(i, cv2.addWeighted(title, (14-i)/8, 255-title, (i-6)/8, 0))
+                               for i in range(6, 15)]
+        self.assertIn(14, panel_times(scan, anchors))
 
     def test_close_ocr_variants_show_both_crops_once(self):
         frame = np.zeros((180, 320, 3), np.uint8)

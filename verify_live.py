@@ -125,7 +125,7 @@ async def verify(registered=False, *, list_tools=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--registered", action="store_true", help="使用本机 Codex 已登记的启动命令")
-    parser.add_argument("--list-tools", action="store_true", help="仅列出 MCP 工具，不访问抖音")
+    parser.add_argument("--list-tools", action="store_true", help="仅列出 MCP 工具，不访问视频来源")
     args = parser.parse_args()
     report, _ = asyncio.run(verify(args.registered, list_tools=args.list_tools))
     print(json.dumps(report, ensure_ascii=False, indent=2))

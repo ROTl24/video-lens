@@ -8,7 +8,7 @@ import numpy as np
 from analysis import engine
 
 
-def panel_times(scan):
+def panel_times(scan, anchors=()):
     """Keep scene coverage, then spend spare panels on short-lived states near changes."""
     scenes = scan["scenes"]
     times = [s["frame"] for s in scenes]
@@ -31,6 +31,19 @@ def panel_times(scan):
             times.append(t)
             if len(times) == limit:
                 break
+    # A slow dissolve need not produce a single strong frame-to-frame peak.
+    # Use up to two spare slots for visually distinct, otherwise uncovered spans.
+    for _ in range(min(2, limit - len(times))):
+        gaps = [(t, thumb) for t, thumb in anchors
+                if min(abs(t - x) for x in times) >= 4 and thumb.std() >= 8]
+        if not gaps:
+            break
+        covered = [min(anchors, key=lambda pair: abs(pair[0] - x))[1] for x in times]
+        delta, t = max((min(cv2.absdiff(thumb, ref).mean() for ref in covered), t)
+                       for t, thumb in gaps)
+        if delta < 18:
+            break
+        times.append(t)
     return sorted(times)
 
 

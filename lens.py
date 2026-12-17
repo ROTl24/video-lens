@@ -1,6 +1,6 @@
 """Decode the original presentation timeline. No temporary videos or transcodes."""
 from collections import OrderedDict
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from fractions import Fraction
 from io import BytesIO
 import math
@@ -8,12 +8,12 @@ import wave
 
 import av
 import cv2
-import httpx
 import numpy as np
 
 from analysis import merge_lines, recognize, scene_list, trajectory
 from overview import overview, panel_times
-from source import Ranges, UA, Unavailable, resolve, share_url
+from inputs import container_format, input_key, open_media
+from source import Unavailable
 
 
 def instant(frame, origin):
@@ -27,47 +27,67 @@ def seconds(pts):
 
 class Lens:
     def __init__(self, link, *, transport=None, prefix=False, allow_full=False):
-        self.link = share_url(link)
-        self.client = httpx.Client(headers={"User-Agent": UA}, timeout=12, transport=transport)
+        self.link = input_key(link)
         self.cache = OrderedDict()
         self.text_cache = OrderedDict()
         self.timeline = None
+        self.targets = None
         self.preview = None
         self.cached_bytes = 0
-        ready = False
-        try:
-            self.meta, url = resolve(self.client, self.link)
-            self.source = Ranges(self.client, url, prefix=prefix, allow_full=allow_full)
-            with self.container() as media:
+        with ExitStack() as stack:
+            self.meta, self.source = open_media(stack, self.link, transport=transport, prefix=prefix,
+                                                allow_full=allow_full)
+            stack.callback(self.source.close)
+            self.format = container_format(self.source)
+            page_duration = self.meta["page_duration"]
+            # On fragmented MP4, building the index up front can fetch one block
+            # per fragment all the way to EOF. Only defer it for a prefix with
+            # an independent duration: FFmpeg may report just fragment one.
+            self.defer_index = False
+            if prefix and page_duration and self.format == "mp4" and self.meta["platform"] != "douyin":
+                self.defer_index = b"mvex" in self.source.read(65536)
+                if self.source.failure:
+                    raise self.source.failure
+            with self.container(video_only=False) as media:
+                if not media.streams.video:
+                    raise Unavailable("文件中没有视频轨道。")
                 v = media.streams.video[0]
                 self.origin = Fraction(media.start_time or 0, av.time_base)
-                duration = float(v.duration * v.time_base) if v.duration else media.duration / av.time_base
-                self.stop = min(duration, self.meta["page_duration"])
+                total = media.duration / av.time_base if media.duration else None
+                duration = float(v.duration * v.time_base) if v.duration else total or page_duration
+                if self.defer_index:
+                    duration, total = page_duration, None
+                if not duration or duration <= 0:
+                    raise Unavailable("无法确认视频时长，请提供带完整索引的文件。")
+                self.stop = min(duration, page_duration or duration)
                 self.meta.update(width=v.cctx.width, height=v.cctx.height, video_duration=round(duration, 6),
                                  origin=str(self.origin),
-                                 container_duration=media.duration / av.time_base,
+                                 container_duration=total,
                                  analysis_end=self.stop, time_base=str(v.time_base),
                                  has_audio=bool(media.streams.audio))
-            ready = True
-        finally:
-            if not ready:
-                self.close()
+            self.resources = stack.pop_all()
 
     def close(self):
-        if hasattr(self, "source"):
-            self.source.close()
-        self.client.close()
+        self.resources.close()
         self.cache.clear()
         self.text_cache.clear()
         self.timeline = None
+        self.targets = None
         self.preview = None
 
     @contextmanager
-    def container(self):
+    def container(self, *, video_only=True):
         self.source.seek(0)
         self.source.failure = None
+        options = {"protocol_whitelist": "none"}
+        if self.defer_index:
+            options.update(use_mfra_for="0", fflags="+ignidx")
+            # Preserve the audio/video clock origin during probing. Only the
+            # visual passes can read packets in file order without seeking.
+            if video_only:
+                options["interleaved_read"] = "0"
         try:
-            with av.open(self.source, format="mp4") as media:
+            with av.open(self.source, format=self.format, options=options) as media:
                 yield media
         finally:
             if self.source.failure:
@@ -165,7 +185,7 @@ class Lens:
         if self.preview and self.preview[0] == key:
             return self.preview[1]
         scan = self.scan(start, end)
-        targets = panel_times(scan)
+        targets = self.targets
         with self.container() as media:
             data, sheet = overview(self._panels(media, start, end, targets), ocr=ocr, count=len(targets))
         self.source.finish_prefix()
@@ -218,10 +238,13 @@ class Lens:
         if self.timeline and (start, end) == (self.timeline["start"], self.timeline["end"]):
             return self.timeline
         stamps, changes, rows, brightness = [], [], [], []
+        anchors = []
         prev = older = None
         with self.container() as media:
             for pts, frame in self._interval(media, start, end):
                 now = frame.reformat(width=320, height=180, format="gray").to_ndarray()
+                if not anchors or pts >= anchors[-1][0] + 1:
+                    anchors.append((seconds(pts), cv2.resize(now, (32, 18), interpolation=cv2.INTER_AREA)))
                 brightness.append(cv2.mean(now)[0])
                 mean = peak = coverage = 0
                 flash = False
@@ -260,12 +283,13 @@ class Lens:
         brightest = np.argmax(brightness)
         if brightness[brightest] - np.median(brightness) >= 64:
             self.timeline["highlight"] = rows[brightest][0]
+        self.targets = panel_times(self.timeline, anchors)
         return self.timeline
 
     def audio(self, start, end):
         """Use decoded sample timestamps to retain channel order and initial silence."""
         self._window(start, end, 10)
-        with self.container() as media:
+        with self.container(video_only=False) as media:
             if not media.streams.audio:
                 raise Unavailable("没有音轨。")
             stream = media.streams.audio[0]
