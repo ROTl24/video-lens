@@ -1,0 +1,64 @@
+<template>
+  <style>
+    @font-face { font-family: "NSC"; src: url("assets/fonts/nsc.woff2") format("woff2"); font-weight: 100 900; }
+    @font-face { font-family: "CM"; src: url("assets/fonts/cm.woff2") format("woff2"); font-weight: 200 700; }
+    #root { position: absolute; inset: 0; overflow: hidden; background: #fff; color: var(--ink); font-family: "NSC", sans-serif; }
+    #root p { margin: 0; white-space: nowrap; }
+    .hook-full { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; object-fit: cover; }
+    .hook-pane { position: absolute; top: 216px; width: 960px; height: 864px; z-index: 4; }
+    .hook-name { position: absolute; top: 70px; font-size: 76px; line-height: 104px; font-weight: 800; }
+    .hook-num { position: absolute; top: 238px; font: 600 300px/360px "CM", monospace; letter-spacing: -10px; }
+    .hook-num small { margin-left: 34px; font: 700 120px/1 "NSC", sans-serif; letter-spacing: 0; }
+    .hook-bar { position: absolute; top: 674px; height: 28px; transform-origin: 0 50%; }
+    #hook-band { position: absolute; left: 0; top: 0; width: 1920px; height: 216px; background: var(--navy); color: #fff; z-index: 5; }
+    .hook-title { position: absolute; left: 96px; top: 42px; margin: 0; font-size: 100px; line-height: 132px; font-weight: 800; letter-spacing: -1px; white-space: nowrap; }
+    #hook-t0 { font-size: 88px; }
+    #hook-src { position: absolute; right: 96px; top: 82px; font-size: 44px; line-height: 60px; font-weight: 500; color: var(--mint); }
+    #hook-tc { position: absolute; right: 96px; top: 54px; font: 600 84px/108px "CM", monospace; color: var(--mint); }
+  </style>
+  <div id="root" data-composition-id="hook" data-width="1920" data-height="1080">
+    <img id="hook-first" class="clip hook-full" src="assets/keys-first.jpg" alt="" data-start="0" data-duration="4.25" data-track-index="0" style="z-index: 1" />
+    <img id="hook-last" class="clip hook-full" src="assets/keys-last.jpg" alt="" data-start="5.15" data-duration="2.05" data-track-index="1" style="z-index: 2" />
+    <video id="hook-clip" class="clip hook-full" src="assets/keys.mp4" muted playsinline data-start="4.2" data-duration="1" data-track-index="2" style="z-index: 3"></video>
+    <div id="hook-l" class="hook-pane" style="left: 0; background: #d9e0e8">
+      <p class="hook-name" style="left: 96px">没装</p>
+      <p class="hook-num" style="left: 84px">119<small>秒</small></p>
+      <div id="hook-b1" class="hook-bar" style="left: 96px; width: 792px; background: var(--ink)"></div>
+    </div>
+    <div id="hook-r" class="hook-pane" style="left: 960px; background: var(--green); color: #fff">
+      <p class="hook-name" style="left: 72px">装了 VideoLens</p>
+      <p class="hook-num" style="left: 60px; color: var(--mint)">32<small>秒</small></p>
+      <div id="hook-b2" class="hook-bar" style="left: 72px; width: 212px; background: var(--mint)"></div>
+    </div>
+    <div id="hook-band">
+      <h1 id="hook-t0" class="hook-title">让 Codex 看一条抖音，要多久？</h1>
+      <p id="hook-src">12 次实测平均</p>
+      <h1 id="hook-t1" class="hook-title">盯住这一秒</h1>
+      <h1 id="hook-t2" class="hook-title">他刚才按了什么键？</h1>
+      <div id="hook-tc">9.00</div>
+    </div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      const show = (el, t) => tl.fromTo(el, { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, t);
+      const hide = (el, t) => tl.to(el, { opacity: 0, duration: 0.12, ease: "power2.in" }, t);
+      // Both bars grow at the same speed: 118.98 s against 31.85 s.
+      tl.fromTo("#hook-b1", { scaleX: 0 }, { scaleX: 1, duration: 1.6, ease: "none" }, 0.1);
+      tl.fromTo("#hook-b2", { scaleX: 0 }, { scaleX: 1, duration: (1.6 * 31.85) / 118.98, ease: "none" }, 0.1);
+      hide(["#hook-t0", "#hook-src"], 3.1);
+      tl.to("#hook-l", { x: -970, duration: 0.5, ease: "power2.inOut" }, 3.15);
+      tl.to("#hook-r", { x: 970, duration: 0.5, ease: "power2.inOut" }, 3.15);
+      show(["#hook-t1", "#hook-tc"], 3.25);
+
+      const tc = document.querySelector("#hook-tc");
+      const clock = { v: 9 };
+      tl.to(clock, { v: 10, duration: 1, ease: "none", onUpdate: () => (tc.textContent = clock.v.toFixed(2)) }, 4.2);
+      hide("#hook-t1", 5.2);
+      show("#hook-t2", 5.34);
+      tl.fromTo("#hook-band", { y: 0 }, { y: -220, duration: 0.25, ease: "power2.in" }, 6.93);
+      tl.set({}, {}, 7.2);
+      window.__timelines["hook"] = tl;
+    })();
+  </script>
+</template>

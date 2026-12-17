@@ -1,0 +1,133 @@
+<template>
+  <style>
+    @font-face { font-family: "NSC"; src: url("assets/fonts/nsc.woff2") format("woff2"); font-weight: 100 900; }
+    @font-face { font-family: "CM"; src: url("assets/fonts/cm.woff2") format("woff2"); font-weight: 200 700; }
+    #root { position: absolute; inset: 0; overflow: hidden; background: var(--paper); color: var(--ink); font-family: "NSC", sans-serif; }
+    .sub-full { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; object-fit: cover; }
+    #sub-band { position: absolute; left: 0; top: 0; width: 1920px; height: 216px; background: var(--navy); color: #fff; z-index: 5; }
+    #sub-q { position: absolute; left: 96px; top: 42px; margin: 0; font-size: 84px; line-height: 132px; font-weight: 800; white-space: nowrap; }
+    #sub-tc { position: absolute; right: 96px; top: 54px; font: 600 84px/108px "CM", monospace; color: var(--mint); }
+    #sub-film { position: absolute; inset: 0; z-index: 4; }
+    .sub-line { position: absolute; margin: 0; font-size: 56px; line-height: 78px; font-weight: 700; white-space: nowrap; }
+    .sub-bar { position: absolute; top: 554px; height: 92px; transform-origin: 0 0; font-size: 40px; line-height: 92px; font-weight: 700; text-align: center; white-space: nowrap; }
+    .sub-tick { position: absolute; top: 660px; width: 4px; height: 30px; margin-left: -2px; background: #a9b6c5; }
+    .sub-time { position: absolute; top: 700px; width: 160px; margin-left: -80px; text-align: center; font: 600 34px/44px "CM", monospace; color: var(--slate); }
+    .sub-shot { position: absolute; object-fit: cover; border-radius: 10px; }
+    .sub-stem { position: absolute; width: 6px; margin-left: -3px; }
+    .sub-cell { position: absolute; width: 494px; height: 280px; line-height: 280px; text-align: center; font-size: 44px; font-weight: 700; white-space: nowrap; }
+    .sub-cell.hit { background: var(--green); color: #fff; }
+    .sub-cell.miss { background: #c3cdd9; color: var(--ink); text-decoration: line-through; text-decoration-thickness: 5px; }
+    .sub-row { position: absolute; left: 96px; margin: 0; font-size: 64px; line-height: 280px; font-weight: 800; }
+  </style>
+  <div id="root" data-composition-id="subtitle" data-width="1920" data-height="1080">
+    <div id="sub-axis">
+      <div id="sub-b1" class="sub-bar" style="left: 0; width: 1227px; background: #c3cdd9"><span>这不是科幻</span></div>
+      <div id="sub-b2" class="sub-bar" style="left: 1227px; width: 533px; background: var(--green); color: #fff"><span>是物理定律写的判决书</span></div>
+      <div id="sub-rule">
+      <i class="sub-tick" style="left: 160.0px"></i>
+      <i class="sub-tick" style="left: 213.3px"></i>
+      <i class="sub-tick" style="left: 266.7px"></i>
+      <i class="sub-tick" style="left: 320.0px"></i>
+      <i class="sub-tick" style="left: 373.3px"></i>
+      <i class="sub-tick" style="left: 426.7px"></i>
+      <i class="sub-tick" style="left: 480.0px"></i>
+      <i class="sub-tick" style="left: 533.3px"></i>
+      <i class="sub-tick" style="left: 586.7px"></i>
+      <i class="sub-tick" style="left: 640.0px"></i>
+      <i class="sub-tick" style="left: 693.3px"></i>
+      <i class="sub-tick" style="left: 746.7px"></i>
+      <i class="sub-tick" style="left: 800.0px"></i>
+      <i class="sub-tick" style="left: 853.3px"></i>
+      <i class="sub-tick" style="left: 906.7px"></i>
+      <i class="sub-tick" style="left: 960.0px"></i>
+      <i class="sub-tick" style="left: 1013.3px"></i>
+      <i class="sub-tick" style="left: 1066.7px"></i>
+      <i class="sub-tick" style="left: 1120.0px"></i>
+      <i class="sub-tick" style="left: 1173.3px"></i>
+      <i class="sub-tick" style="left: 1226.7px"></i>
+      <i class="sub-tick" style="left: 1280.0px"></i>
+      <i class="sub-tick" style="left: 1333.3px"></i>
+      <i class="sub-tick" style="left: 1386.7px"></i>
+      <i class="sub-tick" style="left: 1440.0px"></i>
+      <i class="sub-tick" style="left: 1493.3px"></i>
+      <i class="sub-tick" style="left: 1546.7px"></i>
+      <i class="sub-tick" style="left: 1600.0px"></i>
+      <i class="sub-tick" style="left: 1653.3px"></i>
+      <i class="sub-tick" style="left: 1706.7px"></i>
+      <i class="sub-tick" style="left: 1760.0px"></i>
+      <div class="sub-time" style="left: 160px">14.50</div>
+      <div class="sub-time" style="left: 1760px">15.00</div>
+      </div>
+      <p id="sub-l1" class="sub-line" style="left: 96px; top: 70px">没装（第 3 轮）：每 0.5 秒截一张，最后一张在 14.72 秒</p>
+      <img id="sub-i1" class="sub-shot" src="assets/c-14.72.jpg" alt="" style="left: 584px; top: 190px; width: 560px; height: 319px" />
+      <div id="sub-s1" class="sub-stem" style="left: 864px; top: 509px; height: 45px; background: var(--ink)"></div>
+      <p id="sub-l2" class="sub-line" style="left: 96px; top: 800px; color: var(--green)">装了：逐帧扫描，<br />在 14.95 秒读到最后一句</p>
+      <img id="sub-i2" class="sub-shot" src="assets/c-14.95.jpg" alt="" style="left: 1344px; top: 760px; width: 480px; height: 270px" />
+      <div id="sub-s2" class="sub-stem" style="left: 1600px; top: 646px; height: 114px; background: var(--green)"></div>
+    </div>
+    <div id="sub-tally">
+      <p id="sub-l3" class="sub-line" style="left: 96px; top: 84px; font-size: 64px">同一个问题，各问 3 次</p>
+      <p id="sub-r1" class="sub-row" style="top: 260px">没装</p>
+      <p id="sub-r2" class="sub-row" style="top: 600px; color: var(--green)">装了</p>
+      <div id="sub-c1" class="sub-cell miss" style="left: 290px; top: 260px">这不是科幻</div>
+      <div id="sub-c2" class="sub-cell hit" style="left: 810px; top: 260px">是物理定律写的判决书</div>
+      <div id="sub-c3" class="sub-cell miss" style="left: 1330px; top: 260px">这不是科幻</div>
+      <div id="sub-c4" class="sub-cell hit" style="left: 290px; top: 600px">是物理定律写的判决书</div>
+      <div id="sub-c5" class="sub-cell hit" style="left: 810px; top: 600px">是物理定律写的判决书</div>
+      <div id="sub-c6" class="sub-cell hit" style="left: 1330px; top: 600px">是物理定律写的判决书</div>
+    </div>
+    <div id="sub-film">
+      <img id="sub-first" class="clip sub-full" src="assets/c-first.jpg" alt="" data-start="0" data-duration="1.85" data-track-index="0" style="z-index: 1" />
+      <img id="sub-last" class="clip sub-full" src="assets/c-last.jpg" alt="" data-start="2.85" data-duration="1.5" data-track-index="1" style="z-index: 2" />
+      <video id="sub-clip" class="clip sub-full" src="assets/subtitle.mp4" muted playsinline data-start="1.8" data-duration="1.1" data-track-index="2" style="z-index: 3"></video>
+      <div id="sub-band">
+        <h1 id="sub-q">前 15 秒，最后一句字幕是什么？</h1>
+        <div id="sub-tc">13.90</div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      const tc = document.querySelector("#sub-tc");
+      const clock = { v: 13.9 };
+      tl.to(clock, { v: 15, duration: 1.1, ease: "none", onUpdate: () => (tc.textContent = clock.v.toFixed(2)) }, 1.8);
+      tl.fromTo("#sub-film", { y: 0 }, { y: -1090, duration: 0.5, ease: "power2.inOut" }, 3.8);
+      const show = (el, t) => tl.fromTo(el, { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, t);
+      const hide = (el, t) => tl.to(el, { opacity: 0, duration: 0.2, ease: "power2.in" }, t);
+
+      // First the result of all three rounds.
+      show("#sub-l3", 4.15);
+      tl.fromTo(["#sub-r1", "#sub-r2"], { opacity: 0 }, { opacity: 1, duration: 0.15, stagger: 0.6 }, 4.3);
+      const open = "inset(0px 0px 0px 0px round 14px)", shut = "inset(0px 494px 0px 0px round 14px)";
+      ["1", "2", "3", "4", "5", "6"].forEach((n, i) => tl.fromTo(`#sub-c${n}`, { clipPath: shut }, { clipPath: open, duration: 0.3, ease: "power3.out" }, 4.4 + i * 0.16 + (i > 2 ? 0.12 : 0)));
+
+      // Then why: the two answers of round 3 become the subtitle track they were read from.
+      hide(["#sub-l3", "#sub-r1", "#sub-r2", "#sub-c1", "#sub-c2", "#sub-c4", "#sub-c5"], 7.9);
+      tl.to(["#sub-c3", "#sub-c6"], { color: "rgba(0,0,0,0)", duration: 0.2, ease: "power2.in" }, 7.9);
+      tl.fromTo("#sub-axis", { opacity: 0 }, { opacity: 1, duration: 0.01 }, 8.1);
+      tl.to(["#sub-c3", "#sub-c6"], { opacity: 0, duration: 0.01 }, 8.12);
+      tl.fromTo("#sub-b1", { x: 1330, y: -294, scaleX: 494 / 1227, scaleY: 280 / 92 }, { x: 0, y: 0, scaleX: 1, scaleY: 1, duration: 0.6, ease: "power2.inOut" }, 8.15);
+      tl.fromTo("#sub-b2", { x: 103, y: 46, scaleX: 494 / 533, scaleY: 280 / 92 }, { x: 0, y: 0, scaleX: 1, scaleY: 1, duration: 0.6, ease: "power2.inOut" }, 8.15);
+      show(["#sub-b1 span", "#sub-b2 span", "#sub-rule"], 8.7);
+
+      show("#sub-l1", 8.9);
+      tl.fromTo("#sub-i1", { opacity: 0, y: -60 }, { opacity: 1, y: 0, duration: 0.4, ease: "expo.out" }, 9.3);
+      tl.fromTo("#sub-s1", { scaleY: 0, transformOrigin: "50% 0%" }, { scaleY: 1, duration: 0.2, ease: "power3.out" }, 9.55);
+      // The scan visits every frame in turn and keeps the one at 14.95 s.
+      show("#sub-l2", 11.6);
+      const ticks = gsap.utils.toArray("#sub-rule .sub-tick");
+      ticks.forEach((el, i) => tl.fromTo(el, { backgroundColor: "#a9b6c5", scaleY: 1, transformOrigin: "50% 0%" }, { backgroundColor: "#007964", scaleY: 1.35, duration: 0.05, ease: "none" }, 11.7 + i * 0.03));
+      tl.fromTo("#sub-s2", { scaleY: 0, transformOrigin: "50% 0%" }, { scaleY: 1, duration: 0.2, ease: "power3.out" }, 12.65);
+      tl.fromTo("#sub-i2", { opacity: 0, scale: 0.86, transformOrigin: "53% 0%" }, { opacity: 1, scale: 1, duration: 0.35, ease: "expo.out" }, 12.75);
+
+      // The track thins out into the axis of the next chart.
+      hide(["#sub-l1", "#sub-i1", "#sub-s1", "#sub-l2", "#sub-i2", "#sub-s2", "#sub-rule", "#sub-b1 span", "#sub-b2 span"], 14.9);
+      const line = { y: 318, scaleX: 1494 / 1760, scaleY: 4 / 92, backgroundColor: "#a9b6c5", duration: 0.5, ease: "power2.inOut" };
+      tl.to("#sub-b1", { x: 330, ...line }, 15);
+      tl.to("#sub-b2", { x: 1371.6 - 1227, ...line }, 15);
+      tl.set({}, {}, 15.5);
+      window.__timelines["subtitle"] = tl;
+    })();
+  </script>
+</template>

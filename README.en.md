@@ -6,6 +6,14 @@
 
 **[Install](#install-with-an-agent)** · [Platforms](#v030-tests-across-eight-platforms) · [Benchmarks](#douyin-three-ways-to-ask-about-the-same-clip) · [Compare](#how-videolens-compares)
 
+## With and without VideoLens
+
+![Two Codex sessions get the same four questions. Without VideoLens, one downloads the page, switches to a browser, closes a login prompt and takes 60 screenshots, finishing in 116.1 s. With VideoLens, the other scans 900 frames, rechecks 3 and finishes in 41.5 s. Both answer all four correctly.](docs/demo.gif)
+
+Left: without VideoLens. Right: with it. Across two Douyin clips, with six runs per setup, the average was **118.98 s** without (46/48 correct) and **31.85 s** with it (48/48 correct).
+
+[Download the full video](docs/demo.mp4?raw=true) (Chinese, 62 s, with sound, 5.1 MB) · [How we tested (Chinese)](docs/演示视频实测.md)
+
 ## What does one screenshot per second miss?
 
 ![A blurred sentence at 12.000 s is legible at 11.833 s. Between the 9 s and 10 s screenshots, Ctrl+A appears at 9.250 s and Backspace at 9.650 s.](docs/comparison.en.png)

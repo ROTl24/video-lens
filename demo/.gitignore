@@ -1,0 +1,5 @@
+# 成片、缓存，以及不随仓库分发的视频画面、音乐和字体
+renders/
+.hyperframes/
+node_modules/
+assets/

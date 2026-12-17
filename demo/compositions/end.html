@@ -1,0 +1,30 @@
+<template>
+  <style>
+    @font-face { font-family: "NSC"; src: url("assets/fonts/nsc.woff2") format("woff2"); font-weight: 100 900; }
+    @font-face { font-family: "CM"; src: url("assets/fonts/cm.woff2") format("woff2"); font-weight: 200 700; }
+    #root { position: absolute; inset: 0; overflow: hidden; background: var(--green); color: #fff; font-family: "NSC", sans-serif; }
+    #root p { position: absolute; left: 190px; margin: 0; white-space: nowrap; }
+    #end-mark { top: 214px; font-size: 248px; line-height: 290px; font-weight: 800; letter-spacing: -8px; }
+    #end-cn { top: 508px; font-size: 92px; line-height: 130px; font-weight: 700; color: var(--mint); }
+    #end-url { top: 714px; font: 600 60px/84px "CM", monospace; }
+    #end-how { top: 816px; font-size: 44px; line-height: 66px; font-weight: 500; }
+  </style>
+  <div id="root" data-composition-id="end" data-width="1920" data-height="1080">
+    <p id="end-mark">VideoLens</p>
+    <p id="end-cn">更好的 AI 看视频工具</p>
+    <p id="end-url">github.com/ROTl24/video-lens</p>
+    <p id="end-how">把首页的安装说明发给 Agent，它会自己装好。Windows，MIT 开源</p>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      // A lens opening over the name: the circle clears the whole line before it stops.
+      tl.fromTo("#end-mark", { clipPath: "circle(0px at 130px 150px)" }, { clipPath: "circle(1500px at 130px 150px)", duration: 0.9, ease: "power2.inOut" }, 0.1);
+      tl.fromTo("#end-cn", { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.25, ease: "power4.out" }, 0.95);
+      tl.fromTo("#end-url", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.6, ease: "power3.out" }, 1.4);
+      tl.fromTo("#end-how", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 1.75);
+      tl.set({}, {}, 6.5);
+      window.__timelines["end"] = tl;
+    })();
+  </script>
+</template>

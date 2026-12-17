@@ -1,0 +1,274 @@
+<template>
+  <style>
+    @font-face { font-family: "NSC"; src: url("assets/fonts/nsc.woff2") format("woff2"); font-weight: 100 900; }
+    @font-face { font-family: "CM"; src: url("assets/fonts/cm.woff2") format("woff2"); font-weight: 200 700; }
+    #root { position: absolute; inset: 0; overflow: hidden; color: var(--ink); font-family: "NSC", sans-serif; }
+    #root p { margin: 0; }
+    #race-ground { position: absolute; inset: 0; background: var(--paper); }
+    #race-title { position: absolute; left: 290px; top: 178px; font-size: 88px; line-height: 120px; font-weight: 800; white-space: nowrap; }
+    #race-fly { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 6; }
+    .race-card { position: absolute; left: 290px; top: 360px; width: 1340px; height: 460px; padding: 44px 50px 0 526px; background: #fff; border-radius: 20px; font-size: 32px; line-height: 52px; color: var(--slate); z-index: 5; }
+    .race-card img { position: absolute; left: 50px; top: 50px; width: 426px; height: 240px; }
+    #root .race-card p { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .race-card b { display: block; margin: 12px 0; font-size: 40px; line-height: 58px; font-weight: 700; color: var(--ink); }
+    .race-sw { position: absolute; top: 660px; display: flex; align-items: center; gap: 28px; font-size: 60px; line-height: 84px; font-weight: 800; white-space: nowrap; }
+    .race-pill { position: relative; width: 124px; height: 64px; border-radius: 32px; background: #9fadbd; }
+    .race-pill i { position: absolute; left: 8px; top: 8px; width: 48px; height: 48px; border-radius: 50%; background: #fff; }
+    .race-sw span { position: relative; width: 60px; height: 84px; }
+    .race-sw span b { position: absolute; left: 0; top: 0; }
+    #race-on { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: var(--green); color: #fff; z-index: 4; }
+    .race-name { position: absolute; top: 62px; font-size: 60px; line-height: 84px; font-weight: 800; white-space: nowrap; }
+    .race-speed { position: absolute; left: 250px; top: 82px; font-size: 32px; line-height: 52px; font-weight: 500; color: var(--slate); white-space: nowrap; }
+    .race-clock { position: absolute; top: 50px; width: 420px; text-align: right; font: 600 84px/108px "CM", monospace; white-space: nowrap; }
+    .race-clock small { margin-left: 10px; font: 700 38px/1 "NSC", sans-serif; }
+    #race-k1 { left: 468px; }
+    #race-k2 { left: 444px; color: var(--mint); }
+    .race-step { position: absolute; width: 720px; white-space: nowrap; }
+    .race-step .cmd { font: 500 28px/38px "CM", monospace; color: var(--slate); }
+    .race-step .res { margin-top: 4px; font-size: 46px; line-height: 60px; font-weight: 700; }
+    .race-step .track { height: 6px; margin-top: 6px; background: rgba(21, 38, 56, 0.14); }
+    .race-step .track i { display: block; height: 6px; background: var(--ink); transform-origin: 0 50%; }
+    #race-on .cmd { color: #bfeee0; }
+    #race-on .track { background: rgba(255, 255, 255, 0.22); }
+    #race-on .track i { background: var(--mint); }
+    .race-page { position: absolute; left: 876px; top: 196px; width: 684px; }
+    #race-grid { height: 642px; }
+    #race-grid i { position: absolute; width: 114px; height: 64.125px; background-image: url("assets/shots.jpg"); background-size: 1140px 384.75px; }
+    #race-keys i { display: block; height: 199px; margin-bottom: 24px; background-image: url("assets/keys.jpg"); background-size: 1368px 596.7px; border-radius: 10px; }
+    #race-sheet { position: absolute; left: 72px; top: 456px; width: 792px; height: 556px; overflow: hidden; }
+    #race-sheet img { position: absolute; left: 0; top: 0; width: 538px; height: 556px; }
+    .race-ans { position: absolute; white-space: nowrap; font-size: 60px; line-height: 94px; font-weight: 800; }
+    .race-ans p { display: flex; justify-content: space-between; align-items: baseline; }
+    .race-ans time { font-family: "CM", monospace; font-weight: 600; font-size: 0.86em; }
+    .race-done { position: absolute; top: 730px; width: 420px; text-align: right; font-size: 72px; line-height: 100px; font-weight: 800; white-space: nowrap; }
+  </style>
+  <div id="root" data-composition-id="race" data-width="1920" data-height="1080">
+    <div id="race-ground"></div>
+
+    <div id="race-off">
+      <p id="race-n1" class="race-name" style="left: 96px">没装</p>
+      <p id="race-sp1" class="race-speed">第 1 轮，6 倍速回放</p>
+      <p id="race-sp2" class="race-speed" style="color: var(--ink); font-weight: 700">第 1 轮，12 倍速回放</p>
+      <div id="race-k1" class="race-clock"><b id="race-v1">0.0</b><small>秒</small></div>
+      <div id="race-c1" class="race-sw" style="left: 96px">VideoLens<div class="race-pill"><i></i></div><span><b>关</b></span></div>
+
+      <div id="race-s1" class="race-step" style="left: 96px; top: 196px">
+        <p class="cmd">curl douyin.com/video/7719…1490</p><div class="track"><i></i></div>
+        <p class="res"><span id="race-s1a">下载到 72,914 字节</span><span id="race-s1b">，正文是空的</span></p>
+      </div>
+      <div id="race-s2" class="race-step" style="left: 96px; top: 336px">
+        <p class="cmd">open_page douyin.com/video/7719…1490</p><div class="track"><i></i></div>
+        <p class="res">Internal Error</p>
+      </div>
+      <div id="race-s3" class="race-step" style="left: 96px; top: 476px">
+        <p class="cmd">python -c "… u.find_spec(i) …"</p><div class="track"><i></i></div>
+        <p class="res">找到 playwright，改用浏览器</p>
+      </div>
+      <div id="race-s4" class="race-step" style="left: 96px; top: 616px">
+        <p class="cmd">t.goto(…); t.screenshot(path='page.jpg')</p><div class="track"><i></i></div>
+        <p class="res">弹出登录框</p>
+      </div>
+      <img id="race-login" class="race-page" src="assets/login.jpg" alt="" style="height: 642px; object-fit: cover; border-radius: 10px" />
+      <div id="race-s5" class="race-step" style="left: 96px; top: 756px">
+        <p class="cmd">for i in range(60): …</p><div class="track"><i></i></div>
+        <p class="res">关掉登录框，截 60 张图</p>
+      </div>
+      <div id="race-grid" class="race-page">
+        <i id="race-p0" style="left: 0px; top: 0px; background-position: 0px 0px"></i>
+        <i id="race-p1" style="left: 114px; top: 0px; background-position: -114px 0px"></i>
+        <i id="race-p2" style="left: 228px; top: 0px; background-position: -228px 0px"></i>
+        <i id="race-p3" style="left: 342px; top: 0px; background-position: -342px 0px"></i>
+        <i id="race-p4" style="left: 456px; top: 0px; background-position: -456px 0px"></i>
+        <i id="race-p5" style="left: 570px; top: 0px; background-position: -570px 0px"></i>
+        <i id="race-p6" style="left: 0px; top: 64.125px; background-position: -684px 0px"></i>
+        <i id="race-p7" style="left: 114px; top: 64.125px; background-position: -798px 0px"></i>
+        <i id="race-p8" style="left: 228px; top: 64.125px; background-position: -912px 0px"></i>
+        <i id="race-p9" style="left: 342px; top: 64.125px; background-position: -1026px 0px"></i>
+        <i id="race-p10" style="left: 456px; top: 64.125px; background-position: 0px -64.125px"></i>
+        <i id="race-p11" style="left: 570px; top: 64.125px; background-position: -114px -64.125px"></i>
+        <i id="race-p12" style="left: 0px; top: 128.25px; background-position: -228px -64.125px"></i>
+        <i id="race-p13" style="left: 114px; top: 128.25px; background-position: -342px -64.125px"></i>
+        <i id="race-p14" style="left: 228px; top: 128.25px; background-position: -456px -64.125px"></i>
+        <i id="race-p15" style="left: 342px; top: 128.25px; background-position: -570px -64.125px"></i>
+        <i id="race-p16" style="left: 456px; top: 128.25px; background-position: -684px -64.125px"></i>
+        <i id="race-p17" style="left: 570px; top: 128.25px; background-position: -798px -64.125px"></i>
+        <i id="race-p18" style="left: 0px; top: 192.375px; background-position: -912px -64.125px"></i>
+        <i id="race-p19" style="left: 114px; top: 192.375px; background-position: -1026px -64.125px"></i>
+        <i id="race-p20" style="left: 228px; top: 192.375px; background-position: 0px -128.25px"></i>
+        <i id="race-p21" style="left: 342px; top: 192.375px; background-position: -114px -128.25px"></i>
+        <i id="race-p22" style="left: 456px; top: 192.375px; background-position: -228px -128.25px"></i>
+        <i id="race-p23" style="left: 570px; top: 192.375px; background-position: -342px -128.25px"></i>
+        <i id="race-p24" style="left: 0px; top: 256.5px; background-position: -456px -128.25px"></i>
+        <i id="race-p25" style="left: 114px; top: 256.5px; background-position: -570px -128.25px"></i>
+        <i id="race-p26" style="left: 228px; top: 256.5px; background-position: -684px -128.25px"></i>
+        <i id="race-p27" style="left: 342px; top: 256.5px; background-position: -798px -128.25px"></i>
+        <i id="race-p28" style="left: 456px; top: 256.5px; background-position: -912px -128.25px"></i>
+        <i id="race-p29" style="left: 570px; top: 256.5px; background-position: -1026px -128.25px"></i>
+        <i id="race-p30" style="left: 0px; top: 320.625px; background-position: 0px -192.375px"></i>
+        <i id="race-p31" style="left: 114px; top: 320.625px; background-position: -114px -192.375px"></i>
+        <i id="race-p32" style="left: 228px; top: 320.625px; background-position: -228px -192.375px"></i>
+        <i id="race-p33" style="left: 342px; top: 320.625px; background-position: -342px -192.375px"></i>
+        <i id="race-p34" style="left: 456px; top: 320.625px; background-position: -456px -192.375px"></i>
+        <i id="race-p35" style="left: 570px; top: 320.625px; background-position: -570px -192.375px"></i>
+        <i id="race-p36" style="left: 0px; top: 384.75px; background-position: -684px -192.375px"></i>
+        <i id="race-p37" style="left: 114px; top: 384.75px; background-position: -798px -192.375px"></i>
+        <i id="race-p38" style="left: 228px; top: 384.75px; background-position: -912px -192.375px"></i>
+        <i id="race-p39" style="left: 342px; top: 384.75px; background-position: -1026px -192.375px"></i>
+        <i id="race-p40" style="left: 456px; top: 384.75px; background-position: 0px -256.5px"></i>
+        <i id="race-p41" style="left: 570px; top: 384.75px; background-position: -114px -256.5px"></i>
+        <i id="race-p42" style="left: 0px; top: 448.875px; background-position: -228px -256.5px"></i>
+        <i id="race-p43" style="left: 114px; top: 448.875px; background-position: -342px -256.5px"></i>
+        <i id="race-p44" style="left: 228px; top: 448.875px; background-position: -456px -256.5px"></i>
+        <i id="race-p45" style="left: 342px; top: 448.875px; background-position: -570px -256.5px"></i>
+        <i id="race-p46" style="left: 456px; top: 448.875px; background-position: -684px -256.5px"></i>
+        <i id="race-p47" style="left: 570px; top: 448.875px; background-position: -798px -256.5px"></i>
+        <i id="race-p48" style="left: 0px; top: 513px; background-position: -912px -256.5px"></i>
+        <i id="race-p49" style="left: 114px; top: 513px; background-position: -1026px -256.5px"></i>
+        <i id="race-p50" style="left: 228px; top: 513px; background-position: 0px -320.625px"></i>
+        <i id="race-p51" style="left: 342px; top: 513px; background-position: -114px -320.625px"></i>
+        <i id="race-p52" style="left: 456px; top: 513px; background-position: -228px -320.625px"></i>
+        <i id="race-p53" style="left: 570px; top: 513px; background-position: -342px -320.625px"></i>
+        <i id="race-p54" style="left: 0px; top: 577.125px; background-position: -456px -320.625px"></i>
+        <i id="race-p55" style="left: 114px; top: 577.125px; background-position: -570px -320.625px"></i>
+        <i id="race-p56" style="left: 228px; top: 577.125px; background-position: -684px -320.625px"></i>
+        <i id="race-p57" style="left: 342px; top: 577.125px; background-position: -798px -320.625px"></i>
+        <i id="race-p58" style="left: 456px; top: 577.125px; background-position: -912px -320.625px"></i>
+        <i id="race-p59" style="left: 570px; top: 577.125px; background-position: -1026px -320.625px"></i>
+      </div>
+      <div id="race-s6" class="race-step" style="left: 96px; top: 896px">
+        <p class="cmd">ffmpeg … crop=1100:320:460:760 … keys.png</p><div class="track"><i></i></div>
+        <p class="res">裁出按键，放大再看</p>
+      </div>
+      <div id="race-keys" class="race-page"><i style="background-position: -684px -198.9px"></i><i style="background-position: 0 -397.8px"></i></div>
+      <div id="race-a1" class="race-ans" style="left: 876px; top: 196px; width: 684px">
+        <p>Ctrl + A 全选<time>9.30 秒</time></p>
+        <p>Backspace 清空<time>9.55 秒</time></p>
+        <p>4 题全对</p>
+      </div>
+      <p id="race-d1" class="race-done" style="left: 468px">4 题全对</p>
+    </div>
+
+    <div id="race-on" data-layout-allow-overflow>
+      <p id="race-n2" class="race-name" style="left: 72px">装了 VideoLens</p>
+      <p id="race-n3" class="race-name" style="left: 56px">装了</p>
+      <div id="race-k2" class="race-clock"><b id="race-v2">0.0</b><small>秒</small></div>
+      <div id="race-c2" class="race-sw" style="left: 72px">VideoLens<div class="race-pill" style="background: rgba(255, 255, 255, 0.35)"><i></i></div><span><b id="race-no">关</b><b id="race-yes" style="color: var(--mint)">开</b></span></div>
+      <div id="race-t1" class="race-step" style="left: 72px; top: 196px; width: 792px">
+        <p class="cmd">video_inspect(start=0, end=15)</p><div class="track"><i></i></div>
+        <p class="res">扫描 900 帧，挑出 15 张</p>
+      </div>
+      <div id="race-t2" class="race-step" style="left: 72px; top: 322px; width: 792px">
+        <p class="cmd">video_frames([11.83, 12.55, 13.28])</p><div class="track"><i></i></div>
+        <p class="res">放大核对 3 帧</p>
+      </div>
+      <div id="race-sheet"><img id="race-sheet-img" src="assets/sheet.png" alt="" /></div>
+      <div id="race-a2" class="race-ans" style="left: 72px; top: 724px; width: 792px">
+        <p>Ctrl + A 全选<time>9.23 秒</time></p>
+        <p>Backspace 删除<time>9.65 秒</time></p>
+        <p>4 题全对</p>
+      </div>
+      <p id="race-d2" class="race-done" style="left: 444px; color: var(--mint)">4 题全对</p>
+    </div>
+
+    <p id="race-title">同样 4 道题，发给两个 Codex</p>
+    <div id="race-cb" class="race-card"><img src="assets/keys-last.jpg" alt="" /><p>视频是 https://www.douyin.com/video/7719…</p><p>1. 界面最初和最终选中的模型全名是什么？最后的强度档位是什么？</p><b>2. 输入框的长文是怎么被清空的？按顺序写出画面里出现的按键。</b><p>3. 最后重新输入并发送的短提示词原文是什么？</p><p>4. 收到的第一句回复及下方的状态文字分别是什么？</p></div>
+    <div id="race-ca" class="race-card"><img src="assets/keys-last.jpg" alt="" /><p>视频是 https://www.douyin.com/video/7719…</p><p>1. 界面最初和最终选中的模型全名是什么？最后的强度档位是什么？</p><b>2. 输入框的长文是怎么被清空的？按顺序写出画面里出现的按键。</b><p>3. 最后重新输入并发送的短提示词原文是什么？</p><p>4. 收到的第一句回复及下方的状态文字分别是什么？</p></div>
+    <img id="race-fly" src="assets/keys-last.jpg" alt="" />
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      const $ = (s) => document.querySelector(s);
+      const START = 5.4, DONE = 41.475; // DONE: the side with the MCP has answered
+      // Log seconds -> scene seconds: 6x while both sides work, 12x (announced on screen) once only one is left.
+      const at = (seconds) => START + Math.min(seconds, DONE) / 6 + Math.max(seconds - DONE, 0) / 12;
+      const show = (el, t, d = 0.13) => tl.fromTo(el, { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: d, ease: "power4.out" }, t);
+      const hide = (el, t, d = 0.15) => tl.to(el, { opacity: 0, duration: d, ease: "power2.in" }, t);
+      // One logged call: the command appears when it starts, the bar fills for as long as it really ran.
+      const step = (id, from, to, result = `${id} .res`, known = to) => {
+        tl.fromTo(id, { opacity: 0 }, { opacity: 1, duration: 0.08 }, at(from));
+        tl.fromTo(`${id} .track i`, { scaleX: 0 }, { scaleX: 1, duration: at(to) - at(from), ease: "none" }, at(from));
+        show(result, at(known));
+      };
+
+      // Setup: the last frame shrinks into the question card, the card becomes two.
+      tl.fromTo("#race-fly", { x: 0, y: 0, scale: 1, transformOrigin: "0 0" }, { x: 340, y: 410, scale: 426 / 1920, duration: 0.6, ease: "power3.inOut" }, 0);
+      tl.fromTo("#race-ca", { opacity: 0 }, { opacity: 1, duration: 0.15 }, 0.46);
+      tl.set("#race-fly", { opacity: 0 }, 0.62);
+      tl.fromTo("#race-title", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.45, ease: "power3.out" }, 0.6);
+      tl.fromTo("#race-cb", { opacity: 0 }, { opacity: 1, duration: 0.01 }, 3.1);
+      hide("#race-title", 3.0);
+      tl.to("#race-ground", { backgroundColor: "#d9e0e8", duration: 0.5, ease: "power2.inOut" }, 3.15);
+      tl.fromTo("#race-on", { x: 1920 }, { x: 960, duration: 0.6, ease: "power2.inOut" }, 3.15);
+      tl.to("#race-ca", { x: -498, y: -120, scale: 0.6, duration: 0.6, ease: "power2.inOut" }, 3.15);
+      tl.to("#race-cb", { x: 480, y: -120, scale: 0.6, duration: 0.6, ease: "power2.inOut" }, 3.15);
+      show("#race-n1", 3.65); show("#race-n2", 4.4);
+      show("#race-c1", 3.8); show("#race-c2", 3.8);
+      tl.to("#race-no", { opacity: 0, duration: 0.1 }, 4.35);
+      tl.fromTo("#race-yes", { opacity: 0 }, { opacity: 1, duration: 0.15 }, 4.4);
+      tl.to("#race-c2 .race-pill", { backgroundColor: "#68f1ce", duration: 0.2 }, 4.35);
+      tl.fromTo("#race-c2 .race-pill i", { x: 0 }, { x: 60, backgroundColor: "#142333", duration: 0.2, ease: "power3.out" }, 4.35);
+      // The question stays up while each side is still thinking about its first call.
+      hide(["#race-cb", "#race-c2"], at(9.68) - 0.16);
+      hide(["#race-ca", "#race-c1"], at(11.95) - 0.16);
+      show("#race-k1", 5.2); show("#race-k2", 5.2); show("#race-sp1", 5.2);
+
+      // Clocks. Values are the logged answer times of round 1.
+      const run = (id, stops) => {
+        const v = { v: 0 }, el = $(id);
+        stops.forEach((to, i) => {
+          const from = stops[i - 1] ?? 0;
+          tl.to(v, { v: to, duration: at(to) - at(from), ease: "none", onUpdate: () => (el.textContent = v.v.toFixed(1)) }, at(from));
+        });
+      };
+      run("#race-v2", [DONE]);
+      run("#race-v1", [DONE, 116.052]);
+      hide("#race-sp1", at(DONE) + 0.1, 0.1);
+      tl.fromTo("#race-sp2", { opacity: 0, scale: 1.25, transformOrigin: "0 50%" }, { opacity: 1, scale: 1, duration: 0.3, ease: "power3.out" }, at(DONE) + 0.2);
+
+      // With the MCP.
+      step("#race-t1", 9.68, 19.74);
+      tl.fromTo("#race-sheet", { clipPath: "inset(0px 0px 556px 0px)" }, { clipPath: "inset(0px 0px 0px 0px)", duration: 0.5, ease: "power3.out" }, at(19.74));
+      step("#race-t2", 30.16, 33.81);
+      tl.fromTo("#race-sheet-img", { x: 0, y: 0, scale: 1, transformOrigin: "0 0" }, { y: -736.5, scale: 2.208, duration: 0.6, ease: "power2.inOut" }, at(36.65));
+      tl.to("#race-sheet", { clipPath: "inset(0px 0px 311px 0px)", duration: 0.6, ease: "power2.inOut" }, at(36.65));
+      show("#race-a2", at(DONE), 0.2);
+
+      // Without it.
+      tl.fromTo("#race-s1b", { opacity: 0 }, { opacity: 1, duration: 0.1 }, at(26.485));
+      step("#race-s1", 11.95, 17.66, "#race-s1a");
+      step("#race-s2", 28.88, 30.51);
+      step("#race-s3", 35.7, 43.43);
+      step("#race-s4", 50.33, 65.59);
+
+      // The finished side folds into a strip; the steps on the left pile up and stay.
+      const FOLD = at(DONE) + 2;
+      hide(["#race-a2", "#race-sheet", "#race-n2", "#race-t1", "#race-t2"], FOLD - 0.2, 0.2);
+      tl.to("#race-on", { x: 1620, duration: 0.65, ease: "power2.inOut" }, FOLD);
+      tl.to("#race-k1", { x: 660, duration: 0.65, ease: "power2.inOut" }, FOLD);
+      tl.fromTo("#race-k2", { x: 0, y: 0, scale: 1, transformOrigin: "100% 0%" }, { x: -604, y: 90, scale: 0.88, duration: 0.65, ease: "power2.inOut" }, FOLD);
+      show("#race-n3", FOLD + 0.45);
+      tl.fromTo("#race-login", { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "power4.out" }, at(65.59));
+      step("#race-s5", 77.81, 96.2, "#race-s5 .res", 89.5);
+      hide("#race-login", at(89.5) - 0.1, 0.1);
+      const SAVED = [89.5, 89.54, 89.59, 89.63, 89.68, 89.73, 89.79, 89.86, 89.93, 90.02, 90.11, 90.23, 90.36, 90.49, 90.63, 90.79, 90.93, 91.09, 91.24, 91.4, 91.56, 91.73, 91.9, 92.08, 92.26, 92.45, 92.66, 92.85, 92.89, 92.93, 92.98, 93.04, 93.1, 93.17, 93.24, 93.31, 93.41, 93.51, 93.61, 93.73, 93.84, 93.95, 94.06, 94.18, 94.29, 94.42, 94.55, 94.68, 94.81, 94.94, 95.09, 95.26, 95.46, 95.64, 95.67, 95.73, 95.77, 95.82, 95.89, 95.97];
+      SAVED.forEach((s, i) => tl.fromTo(`#race-p${i}`, { opacity: 0 }, { opacity: 1, duration: 0.01 }, at(s)));
+      step("#race-s6", 103, 105.61);
+      hide("#race-grid", at(105.61) - 0.1, 0.1);
+      show("#race-keys", at(105.61));
+      hide("#race-keys", at(116.052) - 0.1, 0.1);
+      show("#race-a1", at(116.052), 0.2);
+
+      // Same answers, two clocks.
+      const END = at(116.052) + 1.7;
+      hide(["#race-a1", "#race-n3", "#race-sp2", "#race-s1", "#race-s2", "#race-s3", "#race-s4", "#race-s5", "#race-s6"], END - 0.15);
+      tl.to("#race-on", { x: 960, duration: 0.6, ease: "power2.inOut" }, END);
+      tl.fromTo("#race-k1", { scale: 1, transformOrigin: "100% 0%" }, { x: 0, y: 310, scale: 2.7, duration: 0.6, ease: "power2.inOut", immediateRender: false }, END);
+      tl.to("#race-k2", { x: 0, y: 310, scale: 2.7, duration: 0.6, ease: "power2.inOut" }, END);
+      tl.to("#race-n2", { opacity: 1, duration: 0.2 }, END + 0.45);
+      show("#race-d1", END + 0.75, 0.2); show("#race-d2", END + 0.75, 0.2);
+      tl.set({}, {}, 24);
+      window.__timelines["race"] = tl;
+    })();
+  </script>
+</template>

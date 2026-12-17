@@ -1,0 +1,78 @@
+<template>
+  <style>
+    @font-face { font-family: "NSC"; src: url("assets/fonts/nsc.woff2") format("woff2"); font-weight: 100 900; }
+    @font-face { font-family: "CM"; src: url("assets/fonts/cm.woff2") format("woff2"); font-weight: 200 700; }
+    #root { position: absolute; inset: 0; overflow: hidden; background: var(--paper); color: var(--ink); font-family: "NSC", sans-serif; }
+    #root p { margin: 0; white-space: nowrap; }
+    .stats-title { position: absolute; left: 96px; top: 76px; font-size: 80px; line-height: 110px; font-weight: 800; }
+    .stats-row { position: absolute; left: 96px; font-size: 64px; line-height: 90px; font-weight: 800; }
+    .stats-dot { position: absolute; left: -17px; top: -17px; width: 34px; height: 34px; border-radius: 50%; }
+    .stats-mean { position: absolute; left: -300px; width: 600px; text-align: center; font-size: 120px; line-height: 130px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .stats-pin { position: absolute; left: -4px; width: 8px; height: 118px; }
+    #stats-line { position: absolute; left: 330px; top: 872px; width: 1494px; height: 4px; background: #a9b6c5; }
+    .stats-tick { position: absolute; top: 886px; width: 200px; margin-left: -100px; text-align: center; font-size: 34px; line-height: 50px; color: var(--slate); }
+    #stats-src { position: absolute; left: 96px; top: 976px; font-size: 32px; line-height: 48px; color: var(--slate); }
+    #stats-flood { position: absolute; left: -17px; top: -17px; width: 34px; height: 34px; border-radius: 50%; background: var(--green); z-index: 9; }
+  </style>
+  <div id="root" data-composition-id="stats" data-width="1920" data-height="1080">
+    <p id="stats-t1" class="stats-title">12 次实测，平均耗时</p>
+    <p id="stats-t2" class="stats-title">平均 Token 用量（含缓存）</p>
+    <p id="stats-r1" class="stats-row" style="top: 435px">没装</p>
+    <p id="stats-r2" class="stats-row" style="top: 725px; color: var(--green)">装了</p>
+    <div id="stats-line"></div>
+      <span class="stats-tick stats-sec" style="left: 330px">0 秒</span>
+      <span class="stats-tick stats-sec" style="left: 624px">30 秒</span>
+      <span class="stats-tick stats-sec" style="left: 918px">60 秒</span>
+      <span class="stats-tick stats-sec" style="left: 1212px">90 秒</span>
+      <span class="stats-tick stats-sec" style="left: 1506px">120 秒</span>
+      <span class="stats-tick stats-sec" style="left: 1800px">150 秒</span>
+      <span class="stats-tick stats-tok" style="left: 330px">0</span>
+      <span class="stats-tick stats-tok" style="left: 750px">10 万</span>
+      <span class="stats-tick stats-tok" style="left: 1170px">20 万</span>
+      <span class="stats-tick stats-tok" style="left: 1590px">30 万</span>
+      <i id="stats-a0" class="stats-dot"></i>
+      <i id="stats-a1" class="stats-dot"></i>
+      <i id="stats-a2" class="stats-dot"></i>
+      <i id="stats-a3" class="stats-dot"></i>
+      <i id="stats-a4" class="stats-dot"></i>
+      <i id="stats-a5" class="stats-dot"></i>
+      <i id="stats-b0" class="stats-dot"></i>
+      <i id="stats-b1" class="stats-dot"></i>
+      <i id="stats-b2" class="stats-dot"></i>
+      <i id="stats-b3" class="stats-dot"></i>
+      <i id="stats-b4" class="stats-dot"></i>
+      <i id="stats-b5" class="stats-dot"></i>
+    <div id="stats-m1"><p id="stats-m1a" class="stats-mean" style="top: 278px">119 秒</p><p id="stats-m1b" class="stats-mean" style="top: 278px">23.2 万</p><div class="stats-pin" style="top: 421px; background: var(--ink)"></div></div>
+    <div id="stats-m2"><p id="stats-m2a" class="stats-mean" style="top: 568px; color: var(--green)">32 秒</p><p id="stats-m2b" class="stats-mean" style="top: 568px; color: var(--green)">7.8 万</p><div class="stats-pin" style="top: 711px; background: var(--green)"></div></div>
+    <p id="stats-src">Codex CLI 0.177.4，gpt-6.3-astra medium，2 条抖音各跑 3 轮，2026-12-17</p>
+    <div id="stats-flood"></div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      // id, x by seconds, y, x by tokens, row
+      const dots = [["stats-a0", 1467.3, 446, 1261.1, 0], ["stats-a1", 1375.8, 480, 1242.5, 0], ["stats-a2", 1430.7, 514, 1100.1, 0], ["stats-a3", 1710.3, 463, 1618.0, 0], ["stats-a4", 1521.9, 497, 1223.7, 0], ["stats-a5", 1469.9, 480, 1377.1, 0], ["stats-b0", 736.5, 736, 737.2, 1], ["stats-b1", 644.8, 770, 696.3, 1], ["stats-b2", 628.1, 804, 678.8, 1], ["stats-b3", 630.1, 753, 654.6, 1], ["stats-b4", 670.1, 787, 659.4, 1], ["stats-b5", 543.5, 770, 517.7, 1]];
+      const colour = ["#53657a", "#007964"];
+      const show = (el, t, d = 0.2) => tl.fromTo(el, { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: d, ease: "power4.out" }, t);
+      dots.forEach(([id, x, y, , row], i) => tl.fromTo("#" + id, { x, y, scale: 0, backgroundColor: colour[row] }, { scale: 1, duration: 0.3, ease: "power3.out" }, 0.35 + i * 0.05));
+      show(["#stats-t1", "#stats-r1", "#stats-r2"], 0.05);
+      tl.fromTo(".stats-sec", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 0.2);
+      show("#stats-src", 0.8);
+      tl.fromTo("#stats-m1", { x: 1496.0, opacity: 0 }, { opacity: 1, duration: 0.2, ease: "power4.out" }, 1.3);
+      tl.fromTo("#stats-m2", { x: 642.2, opacity: 0 }, { opacity: 1, duration: 0.2, ease: "power4.out" }, 2.0);
+
+      // Same dots, second reading: tokens.
+      tl.to(["#stats-t1", "#stats-m1a", "#stats-m2a", ".stats-sec"], { opacity: 0, duration: 0.15, ease: "power2.in" }, 4.5);
+      dots.forEach(([id, , , k], i) => tl.to("#" + id, { x: k, duration: 0.7, ease: "power2.inOut" }, 4.6 + (i % 6) * 0.02));
+      tl.to("#stats-m1", { x: 1303.7, duration: 0.7, ease: "power2.inOut" }, 4.6);
+      tl.to("#stats-m2", { x: 657.3, duration: 0.7, ease: "power2.inOut" }, 4.6);
+      show("#stats-t2", 4.7);
+      tl.fromTo(".stats-tok", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 5.0);
+      show(["#stats-m1b", "#stats-m2b"], 5.2);
+
+      tl.fromTo("#stats-flood", { x: 657.3, y: 770, scale: 0 }, { scale: 88, duration: 0.5, ease: "power3.in" }, 8.25);
+      tl.set({}, {}, 8.8);
+      window.__timelines["stats"] = tl;
+    })();
+  </script>
+</template>
