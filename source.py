@@ -1,7 +1,9 @@
 """Douyin's native resolver and bounded media reads shared by all web sources."""
 import json
 import re
+from concurrent.futures import ThreadPoolExecutor, wait
 from contextlib import contextmanager
+from copy import copy
 from urllib.parse import urljoin, urlsplit
 
 import httpx
@@ -126,6 +128,81 @@ class Ranges:
     def finish_prefix(self):
         self._stop_stream()
         self.sequential = False
+
+    def prepare_samples(self):
+        """Use fine cache blocks for scattered packets, coalescing them for HTTP."""
+        self.finish_prefix()
+        self.block_size = min(self.block_size, 8192)
+        prefix = min(192 * 1024, self.total // 64)
+        self.prefetch([(32, prefix)])
+        # Fast-start MP4s can have a large index immediately after ftyp.
+        # Fetch its remainder in one bounded range instead of one per block.
+        head = self.blocks[0] + self.blocks.get(32, b"")
+        offset = int.from_bytes(head[:4], "big")
+        if head[4:8] == b"ftyp" and head[offset + 4:offset + 8] == b"moov":
+            end = offset + int.from_bytes(head[offset:offset + 4], "big")
+            if 32 + prefix < end <= self.total:
+                self.prefetch([(32 + prefix, end - 32 - prefix + 96 * 1024)])
+
+    def prefetch(self, packets):
+        """Read disjoint, bounded ranges from one version of an indexed track."""
+        step = self.block_size
+        missing = set()
+        remaining = self.limit - self.used
+        for position, size in packets:
+            if not 32 <= position < self.total or not 0 < size <= remaining:
+                continue
+            start = 32 + (position - 32) // step * step
+            for offset in range(start, min(self.total, position + size), step):
+                if offset not in self.blocks and offset not in missing:
+                    missing.add(offset)
+                    if len(missing) * step > remaining:
+                        return  # Let normal demand reads enforce the limit instead.
+        spans = []
+        for offset in sorted(missing):
+            if spans and offset == spans[-1][1]:
+                spans[-1][1] += step
+            else:
+                spans.append([offset, offset + step])
+        if not spans:
+            return
+
+        def fill(reader, start, stop):
+            return list(reader._chunks(start, min(stop, self.total) - 1, step))
+
+        if len(spans) == 1:
+            start, stop = spans[0]
+            for i, block in enumerate(fill(self, start, stop)):
+                self.blocks[start + i * step] = block
+            return
+
+        # The HTTP pool is shared; redirect state and counters are private.
+        # Admit only one wave at a time and account for failures before raising.
+        # Long, fully indexed lists need more round trips than a few local seeks.
+        width = 6 if len(spans) >= 8 else 3
+        with ThreadPoolExecutor(max_workers=width) as pool:
+            for index in range(0, len(spans), width):
+                wave = spans[index:index + width]
+                readers = [copy(self) for _ in wave]
+                for reader in readers:
+                    reader.used = reader.requests = 0
+                jobs = [pool.submit(fill, reader, *span) for reader, span in zip(readers, wave)]
+                wait(jobs)
+                self.used += sum(r.used for r in readers)
+                self.requests += sum(r.requests for r in readers)
+                for job, (start, _) in zip(jobs, wave):
+                    for i, block in enumerate(job.result()):
+                        self.blocks[start + i * step] = block
+
+    @contextmanager
+    def stream_window(self):
+        """Batch contiguous reads during a focused scan, still stopping at cached blocks."""
+        self.sequential = True
+        self.next_offset = self.pos
+        try:
+            yield
+        finally:
+            self.finish_prefix()
 
     def close(self):
         self.finish_prefix()

@@ -88,7 +88,7 @@ class LocalFile:
                     range_requests=0, fraction=0, expanded=False)
 
 
-def open_media(stack, key, *, transport, prefix, allow_full):
+def open_media(stack, key, *, transport, prefix, allow_full, auto=False):
     if isinstance(key, Path):
         meta = dict(platform="local", id="local", title=key.name, author="", page_duration=None)
         return meta, LocalFile(key)
@@ -105,7 +105,7 @@ def open_media(stack, key, *, transport, prefix, allow_full):
     if link.path.startswith("/wiki/") or Path(link.path).suffix.lower() not in VIDEO_SUFFIXES:
         import platforms
         if platforms.is_platform(link.host):
-            meta, url, headers = platforms.extract(key)
+            meta, url, headers = platforms.extract(key, prefetch=True) if auto else platforms.extract(key)
     client = stack.enter_context(httpx.Client(timeout=15, transport=transport or PublicTransport()))
     return meta, Ranges(client, url, prefix=prefix, allow_full=allow_full, domains=None, headers=headers)
 

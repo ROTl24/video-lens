@@ -1,6 +1,6 @@
 [project]
 name = "video-lens"
-version = "0.3.0"
+version = "0.4.0"
 description = "VideoLens · 视频放大镜 — 更好的AI看视频工具"
 readme = "README.md"
 license = "MIT"
@@ -12,6 +12,7 @@ dependencies = [
     "numpy==2.5.5",
     "opencv-python==5.1.0.95",
     "pillow==13.0.0",
+    "pydantic==2.14.4",
     "rapidocr-onnxruntime==1.4.4",
     "yt-dlp[default]==2026.12.12",
 ]

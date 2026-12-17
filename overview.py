@@ -98,18 +98,41 @@ def detail_pair(sheet, lines):
     return sheet
 
 
-def overview(samples, *, ocr, count=None):
+def read_labels(strips):
+    """Recognize one batch, keeping the crop and time for visual verification."""
+    if not strips:
+        return []
+    readings, _ = engine().text_rec([crop for _, crop in strips])
+    labels = []
+    for (time, crop), (text, score) in zip(strips, readings, strict=True):
+        key = "".join(text.split())
+        if score >= .92 and key and not key.startswith(("抖音号", "@")):
+            labels.append((time, key, text, crop))
+    return labels
+
+
+def merge_labels(labels):
+    """Keep each line at its earliest actual appearance, regardless of batch order."""
+    hints, lines = {}, {}
+    for time, key, text, crop in sorted(labels, key=lambda row: row[0]):
+        if key not in lines:
+            lines[key] = time, crop
+            hints.setdefault(time, []).append(text)
+    return hints, lines
+
+
+def overview(samples, *, ocr, count=None, pixels=850_000, recognized=None):
     """Return the same timestamps on the sheet and in the machine-readable results."""
     tiles, strips, stamps = [], [], []
     for time, image in samples:
         h, w = image.shape[:2]
         # Keep the sources for OCR at full resolution. Size the visual summary
         # by pixel area, not JPEG bytes: a sparse board can afford larger tiles.
-        scale = min(1, 512 / max(w, h), math.sqrt(850_000 / ((count or 1) * w * h)))
+        scale = min(1, 512 / max(w, h), math.sqrt(pixels / ((count or 1) * w * h)))
         tile = cv2.resize(image, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
         tiles.append(tile)
         stamps.append(time)
-        if ocr:
+        if ocr and recognized is None:
             strips.extend((time, crop) for crop in text_strips(image))
 
     # Keep labels outside the pixels: subtitles, shortcuts and controls sit at the edges.
@@ -125,18 +148,8 @@ def overview(samples, *, ocr, count=None):
     for i, (time, tile) in enumerate(zip(stamps, tiles)):
         x, y = (i % cols) * (width + 4) + 2, (i // cols) * (height + 20)
         place_tile(sheet, x, y, time, tile)
-    hints, lines = {}, {}
-    if strips:
-        # One recognition batch, bounded independently of text density and clip FPS.
-        readings, _ = engine().text_rec([crop for _, crop in strips])
-        for (time, crop), (text, score) in zip(strips, readings, strict=True):
-            key = "".join(text.split())
-            # Punctuation variants of the same watermark aren't subtitle evidence.
-            if key.startswith(("抖音号", "@")):
-                continue
-            if score >= 0.92 and key and key not in lines:
-                lines[key] = time, crop
-                hints.setdefault(time, []).append(text)
+    hints, lines = recognized if recognized is not None else merge_labels(read_labels(strips))
+    if lines:
         sheet = detail_pair(sheet, lines)
     _, jpg = cv2.imencode(".jpg", sheet, [cv2.IMWRITE_JPEG_QUALITY, 91])
     return dict(times=stamps, ocr_hints=hints), jpg.tobytes()

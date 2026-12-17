@@ -125,17 +125,7 @@ def _rank(fmt):
             (fmt.get("vcodec") or "").startswith(("avc", "h264")), fmt.get("tbr") or 0)
 
 
-def extract(url: str):
-    target = public_url(url)
-    key = _HOSTS.get(target.host)
-    if not key:
-        raise Unavailable("不支持该平台，请改用视频直链或本地文件。")
-    try:
-        with _Pages(key) as pages:
-            info = pages.page(target, key)
-            agent = pages.params["http_headers"]["User-Agent"]
-    except (YoutubeDLError, httpx.HTTPError, httpx.InvalidURL, ValueError):
-        raise Unavailable("无法解析公开作品页，请确认无需登录即可观看，或改用直链或本地文件。") from None
+def _track(info):
     if not info or info.get("_type", "video") != "video":
         raise Unavailable("请提供单条视频，不支持合集、播放列表或跨站跳转。")
     if info.get("is_live") or info.get("live_status") in ("is_live", "is_upcoming", "post_live"):
@@ -146,6 +136,25 @@ def extract(url: str):
     track = max(filter(_playable, info.get("formats") or [info]), key=_rank, default=None)
     if not track:
         raise Unavailable("未找到可分段读取的 HTTPS MP4/WebM 视频轨，请改用直链或本地文件。")
+    return track
+
+
+def extract(url: str, *, prefetch=False):
+    target = public_url(url)
+    key = _HOSTS.get(target.host)
+    if not key:
+        raise Unavailable("不支持该平台，请改用视频直链或本地文件。")
+    hints = ()
+    try:
+        with _Pages(key) as pages:
+            info = pages.page(target, key)
+            agent = pages.params["http_headers"]["User-Agent"]
+            track = _track(info)
+            if prefetch and key == "PeerTube":
+                from fragments import fragment_index
+                hints = fragment_index(pages, info.get("formats") or (), track)
+    except (YoutubeDLError, httpx.HTTPError, httpx.InvalidURL, ValueError):
+        raise Unavailable("无法解析公开作品页，请确认无需登录即可观看，或改用直链或本地文件。") from None
     headers = {"User-Agent": agent}
     for item in (info, track):
         for name, value in (item.get("http_headers") or {}).items():
@@ -157,4 +166,6 @@ def extract(url: str):
                 headers[name.title()] = str(public_url(value).copy_with(path=path, query=None, fragment=None))
     meta = dict(id=str(info["id"]), author=info.get("uploader") or "", title=info.get("title") or "",
                 page_duration=info.get("duration") or track.get("duration"), platform=key)
+    if hints:
+        meta["_fragment_index"] = hints
     return meta, track["url"], headers

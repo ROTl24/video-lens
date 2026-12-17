@@ -8,24 +8,29 @@
 uv sync --frozen --python 3.13
 ```
 
-## 2. 选一个入口
+## 2. 直接提问
 
-**只看一段，直接问画面。** 登录 Codex CLI 后，在项目目录启动快速模式，不需要先登记 MCP：
+**v0.4.0 默认使用 Auto。** 在解压后含 `watch.py` 的目录启动，不需要先登记 MCP。需要登录 Codex CLI，支持 app-server 动态工具与同轮图片输入（实测 0.177.4）。
 
 ```powershell
 uv run --frozen python watch.py
 ```
 
-粘贴公开作品页、含一条链接的分享文案、HTTPS 视频直链，或输入本地视频路径。回车后输入问题。同一条视频可以连续问，问题处直接回车换视频，链接处回车退出。每次提问独立回答，请把要核对的时间、文字或动作写在当次问题里。
+粘贴单条公开作品页、分享文案、HTTPS 视频直链，或输入本地视频路径。第一问留空会概括视频。后续问题复用这组画面，不带上次问答；想换取景范围或换视频，在追问时按回车重新输入。链接留空退出。
 
-也可直接传入链接和问题，默认看前 15 秒。用 `--start` 和 `--end` 选取最多 16 秒。加 `--json` 逐行输出读取统计、回答和 Token 用量。
+也可以一条命令直接问。只传视频路径默认概括全片，问具体时刻会优先逐帧看附近画面。
 
 ```powershell
-uv run --frozen python watch.py "公开作品页或视频直链" "依次写出画面中的字幕和出现时间" --json
-uv run --frozen python watch.py "D:\视频\录屏.mp4" "这一段按了什么键？" --start 8 --end 13
+uv run --frozen python watch.py "D:\视频\录屏.mp4" "这个视频讲了什么？" --json
+uv run --frozen python watch.py "D:\视频\录屏.mp4" "第 38 秒按了什么键？"
+uv run --frozen python watch.py "D:\视频\录屏.mp4" "读出字幕" --start 8 --end 13
 ```
 
-快速模式会将本地生成的预览图和文字线索交给 Codex，使用当前登录和模型，消耗模型用量。它不自动补帧。只有你同意指定链接可读取整片时才加 `--allow-full`：如果服务器不支持分段，它会将长度已知、不超过 32 MiB 的视频读入内存。本地文件无需此参数。
+- **限定范围**：`--start`、`--end` 优先于自然语言，片段最多 16 秒。
+- **查看证据**：`--json` 中，`preview.windows` 列出全片概览时自动逐帧检查的片段，`preview.times` 是合并后拼图的实际时间戳。
+- **查看用量**：`--json` 同时输出补看记录、回答和累计 Token。看整次读取量用 `close.media_bytes`；短片段自动关闭时用 `preview.media_bytes`。
+- **读取权限**：默认分段。只有用户明确授权读取指定整片时才加 `--allow-full`，仍不超过 32 MiB。本地文件不需要此参数。[查看 MCP 调用和限制](docs/MCP.md)
+- **数据去向**：本地处理画面，将拼图、时间戳、文字线索和问题交给当前登录的 Codex，消耗模型用量。
 
 **需要精准取帧、追踪动作或听原声。** 继续登记 MCP，让 Codex 自己选择工具。
 
@@ -59,7 +64,7 @@ uv run --frozen python verify_live.py --registered --list-tools
 
 | 用途 | 工具 |
 | --- | --- |
-| 一次看完短片段 | `video_inspect` |
+| 按问题查看片段、全片或补看细节 | `video_inspect` |
 | 打开和关闭视频 | `video_open`、`video_close` |
 | 逐帧扫描和分镜 | `video_scan`、`video_scenes` |
 | 取帧和文字识别 | `video_frames`、`video_ocr` |

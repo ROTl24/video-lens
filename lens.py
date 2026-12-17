@@ -26,26 +26,42 @@ def seconds(pts):
 
 
 class Lens:
-    def __init__(self, link, *, transport=None, prefix=False, allow_full=False):
+    def __init__(self, link, *, transport=None, prefix=False, allow_full=False, wide=False, auto=False):
         self.link = input_key(link)
         self.cache = OrderedDict()
         self.text_cache = OrderedDict()
         self.timeline = None
         self.targets = None
         self.preview = None
+        self.auto_times = None
         self.cached_bytes = 0
         with ExitStack() as stack:
             self.meta, self.source = open_media(stack, self.link, transport=transport, prefix=prefix,
-                                                allow_full=allow_full)
+                                                allow_full=allow_full, auto=auto)
             stack.callback(self.source.close)
+            hints = self.meta.pop("_fragment_index", ())
             self.format = container_format(self.source)
+            self.sparse = auto and self.source.stats()["read_mode"] == "range"
+            if self.sparse:
+                self.source.prepare_samples()
+                if hints and self.format == "mp4":
+                    from fragments import prefetch_headers
+                    prefetch_headers(self.source, hints)
             page_duration = self.meta["page_duration"]
             # On fragmented MP4, building the index up front can fetch one block
             # per fragment all the way to EOF. Only defer it for a prefix with
             # an independent duration: FFmpeg may report just fragment one.
             self.defer_index = False
-            if prefix and page_duration and self.format == "mp4" and self.meta["platform"] != "douyin":
-                self.defer_index = b"mvex" in self.source.read(65536)
+            defer = not wide and page_duration and self.meta["platform"] != "douyin"
+            # A dense survey already needs every byte. For fragmented MP4, fill
+            # its in-memory range cache in order instead of seeking per fragment.
+            prefill = wide and not auto and allow_full and self.source.stats()["byte_limit"] == self.source.total
+            if prefix and self.format == "mp4" and (defer or prefill):
+                fragmented = b"mvex" in self.source.read(65536)
+                if fragmented and prefill:
+                    while self.source.read(65536):
+                        pass
+                self.defer_index = fragmented and bool(defer)
                 if self.source.failure:
                     raise self.source.failure
             with self.container(video_only=False) as media:
@@ -59,7 +75,9 @@ class Lens:
                     duration, total = page_duration, None
                 if not duration or duration <= 0:
                     raise Unavailable("无法确认视频时长，请提供带完整索引的文件。")
-                self.stop = min(duration, page_duration or duration)
+                # Site durations can be rounded down. A whole-timeline scan
+                # should include the final frames of the selected video track.
+                self.stop = duration if wide else min(duration, page_duration or duration)
                 self.meta.update(width=v.cctx.width, height=v.cctx.height, video_duration=round(duration, 6),
                                  origin=str(self.origin),
                                  container_duration=total,
@@ -88,6 +106,10 @@ class Lens:
                 options["interleaved_read"] = "0"
         try:
             with av.open(self.source, format=self.format, options=options) as media:
+                if self.sparse and video_only:
+                    # Do not fetch the neighbouring audio packets on each video seek.
+                    for stream in media.streams.audio:
+                        stream.discard = av.stream.Discard.all
                 yield media
         finally:
             if self.source.failure:
@@ -108,20 +130,22 @@ class Lens:
                 raise Unavailable("缺少显示时间戳，无法精准定位。")
             yield instant(frame, self.origin), frame
 
+    def crop_box(self, crop):
+        if not (len(crop) == 4 and 0 <= crop[0] < crop[2] <= 1 and 0 <= crop[1] < crop[3] <= 1):
+            raise Unavailable("裁剪使用 0–1 的 [左, 上, 右, 下]。")
+        box = tuple(round(x * self.meta[axis]) for x, axis in
+                    zip(crop, ("width", "height", "width", "height")))
+        if box[0] == box[2] or box[1] == box[3]:
+            raise Unavailable("裁剪区域小于一个像素。")
+        return box
+
     def frames(self, times, width=960, crop=None):
         """First frame at or after each request, in request order; crop uses normalized edges."""
         if not (1 <= len(times) <= 10 and all(0 <= t < self.stop for t in times)):
             raise Unavailable(f"一次提供 1–10 个时间点，范围 [0, {self.stop:g}) 秒。")
         if not 160 <= width <= 1920:
             raise Unavailable("输出宽度应在 160 到 1920 之间。")
-        box = None
-        if crop is not None:
-            if not (len(crop) == 4 and 0 <= crop[0] < crop[2] <= 1 and 0 <= crop[1] < crop[3] <= 1):
-                raise Unavailable("裁剪使用 0–1 的 [左, 上, 右, 下]。")
-            box = tuple(round(x * self.meta[axis]) for x, axis in
-                        zip(crop, ("width", "height", "width", "height")))
-            if box[0] == box[2] or box[1] == box[3]:
-                raise Unavailable("裁剪区域小于一个像素。")
+        box = self.crop_box(crop) if crop is not None else None
         found, pending = {}, []
         for t in sorted(set(times)):
             key = t, width, box
@@ -172,20 +196,31 @@ class Lens:
         return dict(frames=[meta for meta, _ in frames], crop=crop,
                     lines=merge_lines(observations))
 
-    def _interval(self, media, start, end):
+    def _interval(self, media, start, end, *, seek_to=None):
         left, right = Fraction(str(start)), Fraction(str(end))
-        for pts, frame in self._video(media, start):
+        # An indexed run can seek inside its GOP. Seeking at the rounded
+        # presentation timestamp may land in the preceding, uncached GOP.
+        if seek_to is not None:
+            # Multiple frame threads would read ahead beyond the prefetched run.
+            media.streams.video[0].cctx.thread_count = 1
+        for pts, frame in self._video(media, start if seek_to is None else seek_to):
             if pts >= right:
                 break
             if pts >= left:
                 yield pts, frame
 
-    def inspect(self, start, end, *, ocr=True):
-        key = (start, end, ocr)
+    def inspect(self, start, end, *, ocr=True, anchor=None):
+        key = (start, end, ocr, anchor)
         if self.preview and self.preview[0] == key:
             return self.preview[1]
         scan = self.scan(start, end)
         targets = self.targets
+        if anchor is not None and anchor not in targets:
+            # A stable representative is not necessarily the frame the user asked for.
+            targets = targets.copy()
+            if len(targets) >= 15:
+                targets.remove(min(targets, key=lambda t: abs(t - anchor)))
+            targets = sorted([*targets, anchor])
         with self.container() as media:
             data, sheet = overview(self._panels(media, start, end, targets), ocr=ocr, count=len(targets))
         self.source.finish_prefix()
@@ -193,15 +228,15 @@ class Lens:
         self.preview = key, result
         return result
 
-    def _panels(self, media, start, end, targets):
+    def _panels(self, media, start, end, targets, *, convert=None, seek_to=None):
         # Seek only once. A VFR gap can place several targets on the same real frame.
         pending = iter(targets)
         target = next(pending)
-        for pts, frame in self._interval(media, start, end):
+        for pts, frame in self._interval(media, start, end, seek_to=seek_to):
             time = seconds(pts)
             if time < target:
                 continue
-            yield time, frame.to_ndarray(format="bgr24")
+            yield time, convert(frame) if convert else frame.to_ndarray(format="bgr24")
             while target <= time:
                 target = next(pending, None)
                 if target is None:
@@ -232,7 +267,7 @@ class Lens:
                                     format="gray")
             yield seconds(pts), sample.to_ndarray()
 
-    def scan(self, start, end):
+    def scan(self, start, end, *, seek_to=None):
         """Measure local change across all displayed frames, including bright UI."""
         self._window(start, end, 16)
         if self.timeline and (start, end) == (self.timeline["start"], self.timeline["end"]):
@@ -241,7 +276,7 @@ class Lens:
         anchors = []
         prev = older = None
         with self.container() as media:
-            for pts, frame in self._interval(media, start, end):
+            for pts, frame in self._interval(media, start, end, seek_to=seek_to):
                 now = frame.reformat(width=320, height=180, format="gray").to_ndarray()
                 if not anchors or pts >= anchors[-1][0] + 1:
                     anchors.append((seconds(pts), cv2.resize(now, (32, 18), interpolation=cv2.INTER_AREA)))

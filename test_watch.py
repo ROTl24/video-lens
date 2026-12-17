@@ -1,6 +1,8 @@
 """Exercise the in-process MCP client without a live URL or a model call."""
 import argparse
 import asyncio
+from contextlib import redirect_stdout
+from io import StringIO
 import json
 from pathlib import Path
 import sys
@@ -14,6 +16,65 @@ import watch
 
 
 class TestWatch(unittest.TestCase):
+    def test_deep_question_uses_two_images_and_counts_both_turns(self):
+        args = argparse.Namespace(link=SHORT, mode="deep", start=0, end=None,
+                                  question="最后有什么变化？", json=True, allow_full=True)
+        source = transport(fixture(cuts=True), [])
+        turns = []
+
+        def read(command, prompt, sheet, *, detail=None, schema=None):
+            self.assertNotIn(SHORT, prompt)
+            self.assertIn(args.question, prompt)
+            self.assertIn("--disable", command)
+            self.assertTrue(sheet.startswith(b"\xff\xd8"))
+            turns.append(sheet)
+            if schema:
+                self.assertIsNone(detail)
+                yield "answer", '{"times":[6.2]}'
+                yield "usage", dict(input_tokens=150, cached_input_tokens=70, output_tokens=20)
+            else:
+                self.assertTrue(detail.startswith(b"\xff\xd8"))
+                yield "answer", "已确认"
+                yield "usage", dict(input_tokens=220, cached_input_tokens=10, output_tokens=100)
+
+        output = StringIO()
+        with patch.object(server, "Lens", side_effect=lambda link, **kw: Lens(
+                link, transport=source, **kw)), patch("overview.text_strips", return_value=[]), \
+                patch("watch.reader_command", return_value=["reader"]), \
+                patch("watch._read", side_effect=read), redirect_stdout(output):
+            asyncio.run(watch.watch(args))
+        self.assertEqual(len(turns), 2)
+        self.assertEqual(turns[0], turns[1])
+        result = {}
+        for line in output.getvalue().splitlines():
+            result.update(json.loads(line))
+        self.assertEqual(result["answer"], "已确认")
+        self.assertEqual(result["usage"], dict(input_tokens=370, cached_input_tokens=80, output_tokens=120))
+        self.assertTrue(any(abs(t - 6.2) < .04 for t in result["focus"]["times"]))
+        self.assertEqual(result["preview"]["media_bytes"], result["focus"]["media_bytes"])
+        self.assertFalse(server.active)
+
+    def test_planner_failure_releases_session(self):
+        args = argparse.Namespace(link=SHORT, mode="deep", start=0, end=None,
+                                  question="哪里？", json=False, allow_full=True)
+        source = transport(fixture(), [])
+        with patch.object(server, "Lens", side_effect=lambda link, **kw: Lens(
+                link, transport=source, **kw)), patch("overview.text_strips", return_value=[]), \
+                patch("watch.reader_command", return_value=["reader"]), \
+                patch("watch.locate", side_effect=RuntimeError("plan failed")), redirect_stdout(StringIO()):
+            with self.assertRaises(BaseExceptionGroup) as failure:
+                asyncio.run(watch.watch(args))
+        self.assertIsNotNone(failure.exception.subgroup(RuntimeError))
+        self.assertFalse(server.active)
+
+    def test_focus_replays_a_rounded_label_at_original_pts(self):
+        stamp = 7.066666666
+        events = [("answer", '{"times":[7.067,4.25]}'), ("usage", {})]
+        data = dict(times=[stamp], ocr_hints={}, end=8)
+        with patch("watch._read", return_value=events):
+            times, _ = watch.locate([], data, b"", "动作")
+        self.assertEqual(times, [stamp, 4.25])
+
     def test_followups_reuse_one_preview(self):
         calls = []
         source = transport(fixture(cuts=True), calls)

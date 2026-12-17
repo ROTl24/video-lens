@@ -3,3 +3,5 @@ renders/
 .hyperframes/
 node_modules/
 assets/
+# make_social.py 的输出
+social/

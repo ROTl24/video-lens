@@ -1,12 +1,70 @@
 # VideoLens
 
-[简体中文](README.md) · **English** · [Download v0.3.0](https://github.com/ROTl24/video-lens/releases/download/v0.3.0/VideoLens-v0.3.0.zip)
+[简体中文](README.md) · **English** · [Download v0.4.0](https://github.com/ROTl24/video-lens/releases/download/v0.4.0/VideoLens-v0.4.0.zip)
 
 **A better way for AI to watch videos.** Give Codex a public video URL or a local file path. VideoLens reads online videos in segments and scans the clip locally for keystrokes, subtitles and scene changes.
 
-**[Install](#install-with-an-agent)** · [Platforms](#v030-tests-across-eight-platforms) · [Benchmarks](#douyin-three-ways-to-ask-about-the-same-clip) · [Compare](#how-videolens-compares)
+**[Install](#install-with-an-agent)** · [Ask about a video](#ask-about-a-video) · [18 runs](#v040-benchmark) · [Platforms](#v030-tests-across-eight-platforms) · [Fast Mode tests](#douyin-three-ways-to-ask-about-the-same-clip) · [Compare](#how-videolens-compares)
 
-## With and without VideoLens
+## v0.4.0 benchmark
+
+**VideoLens averaged 30.17 seconds per answer**, compared with 148.68 seconds for a link alone and 64.38 seconds for a full download.
+
+We used the same model (GPT-6.3 Astra, medium) for a Blender short, a cooking tutorial and a PeerTube explainer. Two questions per video, no timestamps, three workflows: **18 runs**.
+
+| Metric | Link only | Full download + agent | VideoLens |
+| :--- | ---: | ---: | ---: |
+| Visual facts covered | 19/24 | 23/24 | **24/24** |
+| Share of facts covered | 79.2% | 95.8% | **100%** |
+| Mean time | 148.68 s | 64.38 s | **30.17 s** |
+| Mean media read | Not measured | 21.23 MB | **3.37 MB** |
+| Mean input tokens | 179,983 | 89,398 | **8,259** |
+| Mean uncached input tokens | 18,309 | 18,480 | **6,022** |
+
+### Savings with VideoLens
+
+| Metric | vs. link only | vs. full download |
+| :--- | ---: | ---: |
+| Time | **79.7%** less | **53.1%** less |
+| Media read | Not measured | **84.1%** less |
+| Uncached input tokens | **67.1%** fewer | **67.4%** fewer |
+
+### Mean time by question
+
+| Question | Link only | Full download + agent | VideoLens |
+| :--- | ---: | ---: | ---: |
+| What is this video about? | 122.07 s | 29.78 s | **18.86 s** |
+| What prompt could recreate this video? | 175.28 s | 98.99 s | **41.49 s** |
+
+**100% refers to four visual checks per answer** on this sample. We did not score precise shot timing or recovery of the creator’s original prompt. Timing includes tool calls, generation and any full download. Media bytes exclude network overhead.
+
+[All 18 runs, scoring criteria and methodology (Chinese)](docs/benchmark-v0.4.0.md)
+
+## Install with an agent
+
+Copy this block into an agent that can run commands on your Windows PC, or use [manual setup](#manual-setup).
+
+```text
+Install VideoLens v0.4.0 on Windows. Download this ZIP and extract it to a permanent folder:
+https://github.com/ROTl24/video-lens/releases/download/v0.4.0/VideoLens-v0.4.0.zip
+Follow INSTALL.md in the ZIP. Check uv and Codex CLI, set up Auto,
+and register the douyin-lens MCP server. Verify that all 9 tools are listed,
+including video_inspect. Tell me where you installed it and how to start it.
+```
+
+### Ask about a video
+
+**Send your agent a video and a question.** No mode or timestamps required. From the installation folder, run:
+
+```powershell
+uv run --frozen python watch.py "D:\Videos\recording.mp4" "What is this video about?"
+```
+
+VideoLens samples the timeline and uses visual changes and gaps between samples to choose short runs for frame-by-frame inspection within the read budget. It merges and deduplicates timestamped frames and text. Your agent answers from that evidence and can revisit or zoom in on unclear details.
+
+For a specific moment, ask “Which key did they press at 38 seconds?” or use `--start 36 --end 40` to limit the interval. Run `watch.py` without arguments for interactive questions.
+
+## Fast preview demo (earlier version)
 
 ![Two Codex sessions get the same four questions. Without VideoLens, one downloads the page, switches to a browser, closes a login prompt and takes 60 screenshots, finishing in 116.1 s. With VideoLens, the other scans 900 frames, rechecks 3 and finishes in 41.5 s. Both answer all four correctly.](docs/demo.gif)
 
@@ -31,34 +89,6 @@ Original: 用 Blender 做一个第一人称沉浸式 3D 写实逃亡短片，顺
 In this [15-second test (Chinese)](docs/实测记录.md), we compared **15 screenshots** taken one second apart with **900 frames** scanned locally by VideoLens. Both crops show the same text at the same scale. Only the timing changed.
 
 </details>
-
-## Install with an agent
-
-Copy this block into an agent that can run commands on your Windows PC. It handles the download and setup. [Manual setup](#manual-setup)
-
-```text
-Install VideoLens v0.3.0 on Windows. Download this ZIP and extract it to a permanent folder:
-https://github.com/ROTl24/video-lens/releases/download/v0.3.0/VideoLens-v0.3.0.zip
-Follow INSTALL.md in the ZIP. Check uv and Codex CLI, set up Fast Mode,
-and register the douyin-lens MCP server. Verify that all 9 tools are listed,
-including video_inspect. Tell me where you installed it and how to start it.
-```
-
-### Start Fast Mode
-
-Open PowerShell in the installation folder and run:
-
-```powershell
-uv run --frozen python watch.py
-```
-
-The prompts are in Chinese:
-
-1. Paste a video URL or local path, press Enter, then ask your question. The default preview covers the first **15 seconds**.
-2. Ask another question to reuse the same frames. Each question starts a new conversation, so include the time, action or text you want to check.
-3. Press Enter at an empty question prompt to switch videos, or at an empty URL prompt to exit.
-
-Fast Mode sends Codex a grid of selected frames, timestamps and recognized text. To inspect other frames, zoom in or hear the audio, use the [MCP tools](#features).
 
 ## v0.3.0: Tests across eight platforms
 
@@ -171,6 +201,7 @@ Answers and usage: [Link only](docs/link-comparison.json) · [Full file and Fast
 | Feature | What you get |
 | --- | --- |
 | ✅ Fast preview | A timestamped frame grid and text hints in one call |
+| ✅ Auto analysis | Sample the timeline, inspect selected runs frame by frame and merge timestamped frames and text |
 | ✅ Precise frame extraction | Frames at specific timestamps and crops of selected regions |
 | ✅ Storyboards | Scene boundaries and representative frames |
 | ✅ Change detection | Timestamps for brief visual changes |
@@ -178,13 +209,13 @@ Answers and usage: [Link only](docs/link-comparison.json) · [Full file and Fast
 | ✅ Motion tracking | Estimates of image translation, zoom and rotation |
 | ✅ Original audio | Audio from a selected interval with the original channels preserved |
 
-Each scan covers up to **16 seconds**. VideoLens requests byte ranges for online videos and stops by default if a server ignores them. [MCP tools and limits (Chinese)](docs/MCP.md)
+An explicit clip can span up to **16 seconds**. Timeline previews can cover longer videos. VideoLens requests byte ranges for online videos and stops by default if a server ignores them. [MCP tools and limits (Chinese)](docs/MCP.md)
 
 ## How VideoLens compares
 
 | Project | Best for | How it reads the video |
 | --- | --- | --- |
-| **VideoLens** | Brief keystrokes and on-screen text | Scan every frame in a remote segment or local clip. Revisit any timestamp. |
+| **VideoLens** | Summaries, brief actions and on-screen text | Sample the timeline, then scan relevant segments frame by frame. Works with online and local video. |
 | [douyin-video-read](https://github.com/52Siriyue/douyin-video-read/blob/8e046b1912b8db35970f7f23dc185a3db4112329/SKILL.md) | Douyin chapters and subtitles | Play in a browser. Capture every 1.5 s by default. |
 | [video-insight](https://github.com/yunzhi-chu/video-insight/blob/48f9dbb8443a4e729b1b621837ee0b16ac79a2bc/README.md) | Notes from speech and visuals | Download the full video. Select by scene or time. |
 | [video-extract-mcp](https://github.com/yanlingLabs/video-extract-mcp/blob/32d1861aaebcee4ccdfa2a459b2990e3d30d04c0/README.md) | Batch subtitle and keyframe extraction | Read segments or full files. Detect scene and text changes. |
@@ -210,13 +241,13 @@ Each scan covers up to **16 seconds**. VideoLens requests byte ranges for online
 
 ## Manual setup
 
-On Windows, install `uv` and sign in to Codex CLI. Extract the [v0.3.0 ZIP](https://github.com/ROTl24/video-lens/releases/download/v0.3.0/VideoLens-v0.3.0.zip) to a permanent folder. Open PowerShell in the folder containing `pyproject.toml` and run:
+On Windows, install `uv` and sign in to Codex CLI. Extract the [v0.4.0 ZIP](https://github.com/ROTl24/video-lens/releases/download/v0.4.0/VideoLens-v0.4.0.zip). Open PowerShell in the folder containing `pyproject.toml` and run:
 
 ```powershell
 uv sync --frozen --python 3.13
 ```
 
-Run `uv run --frozen python watch.py` to start Fast Mode. Use `--start` and `--end` to select an interval in seconds. Questions use your current Codex account and model.
+Run `uv run --frozen python watch.py` to ask about a video. Use `--start` and `--end` to select an interval in seconds. Questions use your current Codex account and model.
 
 <details>
 <summary>Register the MCP server for frame-by-frame inspection</summary>

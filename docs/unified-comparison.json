@@ -1,0 +1,890 @@
+{
+  "date": "2026-12-17",
+  "model": "gpt-6.3-astra",
+  "reasoning_effort": "medium",
+  "cli": "0.177.4",
+  "criteria": "复用上轮的原题和预先固定的核对项。每条 6 项，错、漏和未确认计 0。missed 为从 1 开始的核对项编号。",
+  "setup": "file：重新下载，Agent 自选帧；old：fc3eb41；first：本次第一版；auto：统一 Auto，含并行启动、识字预热和文字细节增强。统计整组，不按单条挑轮次。",
+  "timing": "秒。process_s 含视频读取、模型、工具和进程退出；preview_s、focus_s 和 answer_s 是相对启动的累计时刻。",
+  "units": "media_bytes 为媒体响应正文，非线路总流量。uncached_input_tokens = usage.input_tokens - usage.cached_input_tokens。",
+  "cases": [
+    {
+      "id": "streamable",
+      "platform": "Streamable",
+      "duration": 61.469002,
+      "bytes": 19286494,
+      "question": "请看完整条视频，仅依据画面，按编号简短回答以下四问。看不清写未确认，不要输出账号或链接。\n1. 左上角比分牌从开场到片尾，比分从多少变为多少？按画面左右顺序写。\n2. 完成进球的一队球衣主色是什么？对手球衣有什么颜色和条纹？\n3. 有一段回放，球网占画面下半部，能看到门将背部。这个视角下，球最后进了画面左边还是右边的网？\n4. 最后一次蓝色转场后，镜头跟着一名球员跑。背后球衣号码是多少？",
+      "checks": [
+        {
+          "point": "开场比分",
+          "answer": "0:2",
+          "at": 5
+        },
+        {
+          "point": "结束比分",
+          "answer": "0:3",
+          "at": 60
+        },
+        {
+          "point": "进球队服",
+          "answer": "酒红、暗红或红色",
+          "at": 43
+        },
+        {
+          "point": "对手球衣",
+          "answer": "蓝白条纹（蓝白相间，若描述方向须为竖纹）",
+          "at": 43
+        },
+        {
+          "point": "门后视角入球方向",
+          "answer": "画面右侧",
+          "at": 44
+        },
+        {
+          "point": "最后球员号码",
+          "answer": "28",
+          "at": 60
+        }
+      ],
+      "file": {
+        "process_s": 24.02,
+        "download_s": 6.855,
+        "agent_s": 16.948,
+        "answer_s": 23.714,
+        "answer": "1. 0:2 → 0:3。\n2. 进球队穿酒红色球衣，对手穿蓝白相间的竖条纹球衣。\n3. 画面右边的球网。\n4. 28号。",
+        "usage": {
+          "total_tokens": 65323,
+          "input_tokens": 65125,
+          "cached_input_tokens": 49090,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 198,
+          "reasoning_output_tokens": 0
+        },
+        "uncached_input_tokens": 16035,
+        "media_bytes": 19286494,
+        "ok": true,
+        "frames": [
+          [0.0, 2.0, 4.0, 6.0, 8.0, 10.0, 12.0, 14.0, 16.0, 18.0, 20.0, 22.0, 24.0, 26.0, 28.0, 30.0, 32.0, 34.0, 36.0, 38.0, 40.0, 42.0, 44.0, 46.0, 48.0, 50.0, 52.0, 54.0, 56.0, 58.0, 60.0],
+          [42.8, 43.5, 43.9, 59.0, 60.6, 61.4333]
+        ],
+        "missed": [],
+        "score": 6
+      },
+      "old": {
+        "process_s": 37.994,
+        "preview_s": 11.289,
+        "focus_s": 33.165,
+        "answer_s": 37.816,
+        "answer": "1. 0:2 → 0:3。\n2. 进球队穿酒红色球衣，对手穿蓝白相间的竖条纹球衣。\n3. 画面右边的球网。\n4. 28号。",
+        "usage": {
+          "total_tokens": 34950,
+          "input_tokens": 34827,
+          "cached_input_tokens": 22632,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 123,
+          "reasoning_output_tokens": 0
+        },
+        "uncached_input_tokens": 12195,
+        "media_bytes": 5294558,
+        "ok": true,
+        "allow_full": false,
+        "preview": {
+          "platform": "Streamable",
+          "read_mode": "range",
+          "start": 0,
+          "end": 61.46666666666667,
+          "count": 11,
+          "media_bytes": 1114144,
+          "track_bytes": 19286494,
+          "expanded": false,
+          "mode": "auto",
+          "coverage": "samples",
+          "times": [0.0, 8.333333333, 16.666666666, 20.266666666, 28.6, 36.933333333, 45.266666666, 48.433333333, 53.533333333, 58.033333333, 61.233333333],
+          "range_requests": 12,
+          "byte_limit": 8678922,
+          "suggested_focus_count": 2,
+          "can_scan": false
+        },
+        "focus": {
+          "coverage": "focus",
+          "windows": [
+            {
+              "start": 42.913333333333334,
+              "end": 45.98666666666667,
+              "count": 92
+            },
+            {
+              "start": 58.11333333333333,
+              "end": 61.18666666666667,
+              "count": 92
+            }
+          ],
+          "times": [42.933333333, 44.1, 44.2, 44.333333333, 44.466666666, 45.066666666, 45.833333333, 58.133333333, 58.833333333, 59.2, 59.666666666, 60.466666666, 60.566666666, 60.666666666],
+          "count": 184,
+          "media_bytes": 5294558,
+          "expanded": false,
+          "range_requests": 16,
+          "requested": [44.45, 59.65]
+        },
+        "close": {
+          "closed": true,
+          "media_bytes": 5294558,
+          "track_bytes": 19286494,
+          "byte_limit": 8678922,
+          "fraction": 0.274522,
+          "range_requests": 16,
+          "expanded": false,
+          "read_mode": "range"
+        },
+        "missed": [],
+        "score": 6
+      },
+      "first": {
+        "process_s": 20.465,
+        "preview_s": 10.722,
+        "answer_s": 20.302,
+        "answer": "1. 0 比 2 → 0 比 3。\n2. 进球队穿酒红色球衣，对手穿蓝白相间的竖条纹球衣。\n3. 画面右边的球网。\n4. 28 号。",
+        "usage": {
+          "total_tokens": 6172,
+          "input_tokens": 6110,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 62,
+          "reasoning_output_tokens": 0
+        },
+        "uncached_input_tokens": 6110,
+        "media_bytes": 4737502,
+        "ok": true,
+        "allow_full": false,
+        "preview": {
+          "platform": "Streamable",
+          "read_mode": "range",
+          "start": 0,
+          "end": 61.46666666666667,
+          "count": 21,
+          "media_bytes": 4737502,
+          "track_bytes": 19286494,
+          "expanded": false,
+          "mode": "auto",
+          "coverage": "samples",
+          "times": [0.0, 8.333333333, 16.666666666, 20.266666666, 28.6, 36.933333333, 42.7, 43.2, 43.7, 44.2, 44.7, 45.266666666, 48.433333333, 53.533333333, 58.033333333, 59.0, 59.5, 60.0, 60.5, 61.0, 61.233333333],
+          "range_requests": 10,
+          "byte_limit": 8678922,
+          "suggested_focus_count": 2,
+          "can_scan": false
+        },
+        "close": {
+          "closed": true,
+          "media_bytes": 4737502,
+          "track_bytes": 19286494,
+          "byte_limit": 8678922,
+          "fraction": 0.245638,
+          "range_requests": 10,
+          "expanded": false,
+          "read_mode": "range"
+        },
+        "missed": [],
+        "score": 6
+      },
+      "auto": {
+        "process_s": 16.772,
+        "preview_s": 11.083,
+        "answer_s": 16.57,
+        "answer": "1. 0:2 → 0:3。\n2. 进球队穿酒红色球衣，对手穿蓝白相间的竖条纹球衣。\n3. 画面右边的网。\n4. 28号。",
+        "usage": {
+          "total_tokens": 6170,
+          "input_tokens": 6112,
+          "cached_input_tokens": 3200,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 58,
+          "reasoning_output_tokens": 0
+        },
+        "uncached_input_tokens": 2912,
+        "media_bytes": 4737502,
+        "ok": true,
+        "allow_full": false,
+        "preview": {
+          "platform": "Streamable",
+          "read_mode": "range",
+          "start": 0,
+          "end": 61.46666666666667,
+          "count": 21,
+          "media_bytes": 4737502,
+          "track_bytes": 19286494,
+          "expanded": false,
+          "mode": "auto",
+          "coverage": "samples",
+          "times": [0.0, 8.333333333, 16.666666666, 20.266666666, 28.6, 36.933333333, 42.7, 43.2, 43.7, 44.2, 44.7, 45.266666666, 48.433333333, 53.533333333, 58.033333333, 59.0, 59.5, 60.0, 60.5, 61.0, 61.233333333],
+          "range_requests": 10,
+          "byte_limit": 8678922,
+          "suggested_focus_count": 2,
+          "can_scan": false
+        },
+        "close": {
+          "closed": true,
+          "media_bytes": 4737502,
+          "track_bytes": 19286494,
+          "byte_limit": 8678922,
+          "fraction": 0.245638,
+          "range_requests": 10,
+          "expanded": false,
+          "read_mode": "range"
+        },
+        "missed": [],
+        "score": 6
+      }
+    },
+    {
+      "id": "peertube",
+      "platform": "PeerTube",
+      "duration": 114.062675,
+      "bytes": 10017104,
+      "question": "请看完整条视频，仅依据画面，按编号简短回答以下四问。看不清写未确认，不要输出账号或链接。\n1. 片头一起面对大屏幕的两只卡通动物，画面左、右各是什么？\n2. 翻开的书本右页列出视频时，缩略图共有几张？\n3. 三角形连线示意图里，左下角用手持设备的动物是什么？三角形正中写了什么英文？\n4. 片尾切换到深色背景和制作名单时，背景中反复出现的彩色图案主要是什么形状？",
+      "checks": [
+        {
+          "point": "大屏左侧动物",
+          "answer": "猫（白猫）",
+          "at": 10
+        },
+        {
+          "point": "大屏右侧动物",
+          "answer": "狗（棕黄色狗）",
+          "at": 10
+        },
+        {
+          "point": "右页缩略图数量",
+          "answer": "8 张（两列四行）",
+          "at": 41
+        },
+        {
+          "point": "左下方动物",
+          "answer": "兔子",
+          "at": 68
+        },
+        {
+          "point": "三角形内文字",
+          "answer": "PEER-TO-PEER（连字符、大小写不限）",
+          "at": 68
+        },
+        {
+          "point": "背景图形",
+          "answer": "以大小不一的圆点、圆形为主，可另有星形",
+          "at": 103
+        }
+      ],
+      "file": {
+        "process_s": 19.105,
+        "download_s": 6.925,
+        "agent_s": 11.968,
+        "answer_s": 18.695,
+        "answer": "1. 左边是白猫，右边是棕黄色的狗。\n2. 共8张（4行2列）。\n3. 左下角是兔子，正中写着“PEER-TO-PEER”。\n4. 主要是大小不一的彩色圆点，夹杂着五角星。",
+        "usage": {
+          "total_tokens": 32446,
+          "input_tokens": 32284,
+          "cached_input_tokens": 20402,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 162,
+          "reasoning_output_tokens": 6
+        },
+        "uncached_input_tokens": 11882,
+        "media_bytes": 10017104,
+        "ok": true,
+        "frames": [
+          [0.021, 4.021, 8.021, 12.021, 16.021, 20.021, 24.021, 28.021, 32.021, 36.021, 40.021, 44.021, 48.021, 52.021, 56.021, 60.021, 64.021, 68.021, 72.021, 76.021, 80.021, 84.021, 88.021, 92.021, 96.021, 100.021, 104.021, 108.021, 112.021]
+        ],
+        "missed": [],
+        "score": 6
+      },
+      "old": {
+        "process_s": 40.207,
+        "preview_s": 32.965,
+        "answer_s": 40.033,
+        "answer": "1. 左边是白猫，右边是棕黄色的狗。\n2. 8 张（两列四行）。\n3. 兔子；PEER-TO-PEER。\n4. 彩色圆点和五角星，以圆点为主。",
+        "usage": {
+          "total_tokens": 10537,
+          "input_tokens": 10475,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 62,
+          "reasoning_output_tokens": 0
+        },
+        "uncached_input_tokens": 10475,
+        "media_bytes": 1988944,
+        "ok": true,
+        "allow_full": false,
+        "preview": {
+          "platform": "PeerTube",
+          "read_mode": "range",
+          "start": 0,
+          "end": 114.04166666666667,
+          "count": 16,
+          "media_bytes": 1988944,
+          "track_bytes": 10017104,
+          "expanded": false,
+          "mode": "auto",
+          "coverage": "samples",
+          "times": [0.021007812, 7.979341145, 13.979341145, 21.979341145, 29.979341145, 37.687674479, 43.687674479, 51.187674479, 59.187674479, 67.187674479, 72.812674479, 80.812674479, 88.812674479, 96.812674479, 102.812674479, 113.771007812],
+          "range_requests": 46,
+          "byte_limit": 4507696,
+          "suggested_focus_count": 2,
+          "can_scan": false
+        },
+        "close": {
+          "closed": true,
+          "media_bytes": 1988944,
+          "track_bytes": 10017104,
+          "byte_limit": 4507696,
+          "fraction": 0.198555,
+          "range_requests": 46,
+          "expanded": false,
+          "read_mode": "range"
+        },
+        "missed": [],
+        "score": 6
+      },
+      "first": {
+        "process_s": 21.901,
+        "preview_s": 14.202,
+        "answer_s": 21.775,
+        "answer": "1. 左边是白猫，右边是棕黄色的狗。\n2. 共8张（4行2列）。\n3. 左下角是兔子，正中写着“PEER-TO-PEER”。\n4. 主要是彩色圆点，夹杂着五角星。",
+        "usage": {
+          "total_tokens": 6133,
+          "input_tokens": 6061,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 72,
+          "reasoning_output_tokens": 0
+        },
+        "uncached_input_tokens": 6061,
+        "media_bytes": 2120016,
+        "ok": true,
+        "allow_full": false,
+        "preview": {
+          "platform": "PeerTube",
+          "read_mode": "range",
+          "start": 0,
+          "end": 114.04166666666667,
+          "count": 16,
+          "media_bytes": 2120016,
+          "track_bytes": 10017104,
+          "expanded": false,
+          "mode": "auto",
+          "coverage": "samples",
+          "times": [0.021007812, 7.979341145, 13.979341145, 21.979341145, 29.979341145, 37.687674479, 43.687674479, 51.187674479, 59.187674479, 67.187674479, 72.812674479, 80.812674479, 88.812674479, 96.812674479, 102.812674479, 113.771007812],
+          "range_requests": 44,
+          "byte_limit": 4507696,
+          "suggested_focus_count": 2,
+          "can_scan": false
+        },
+        "close": {
+          "closed": true,
+          "media_bytes": 2120016,
+          "track_bytes": 10017104,
+          "byte_limit": 4507696,
+          "fraction": 0.21164,
+          "range_requests": 44,
+          "expanded": false,
+          "read_mode": "range"
+        },
+        "missed": [],
+        "score": 6
+      },
+      "auto": {
+        "process_s": 17.637,
+        "preview_s": 11.86,
+        "answer_s": 17.475,
+        "answer": "1. 左边是白猫，右边是黄褐色的狗。\n2. 共 8 张（两列四行）。\n3. 左下角是兔子，正中写着「PEER-TO-PEER」。\n4. 主要是彩色圆点和五角星。",
+        "usage": {
+          "total_tokens": 7543,
+          "input_tokens": 7472,
+          "cached_input_tokens": 3200,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 71,
+          "reasoning_output_tokens": 0
+        },
+        "uncached_input_tokens": 4272,
+        "media_bytes": 2120016,
+        "ok": true,
+        "allow_full": false,
+        "preview": {
+          "platform": "PeerTube",
+          "read_mode": "range",
+          "start": 0,
+          "end": 114.04166666666667,
+          "count": 16,
+          "media_bytes": 2120016,
+          "track_bytes": 10017104,
+          "expanded": false,
+          "mode": "auto",
+          "coverage": "samples",
+          "times": [0.021007812, 7.979341145, 13.979341145, 21.979341145, 29.979341145, 37.687674479, 43.687674479, 51.187674479, 59.187674479, 67.187674479, 72.812674479, 80.812674479, 88.812674479, 96.812674479, 102.812674479, 113.771007812],
+          "range_requests": 44,
+          "byte_limit": 4507696,
+          "suggested_focus_count": 2,
+          "can_scan": false
+        },
+        "close": {
+          "closed": true,
+          "media_bytes": 2120016,
+          "track_bytes": 10017104,
+          "byte_limit": 4507696,
+          "fraction": 0.21164,
+          "range_requests": 44,
+          "expanded": false,
+          "read_mode": "range"
+        },
+        "missed": [],
+        "score": 6
+      }
+    },
+    {
+      "id": "wiki",
+      "platform": "Wikimedia",
+      "duration": 188.616,
+      "bytes": 9500135,
+      "question": "请看完整条视频，仅依据画面，按编号简短回答以下四问。看不清写未确认，不要输出账号或链接。\n1. 开场叠加的计时数字是递增还是递减？发射架在火箭的哪一侧？\n2. 彩色镜头中，火箭升空经过一根高杆时，杆上挂着什么？\n3. 随后黑白跟拍画面里，能看清完整火箭时，箭头斜指哪个方向？尾焰相对背景偏亮还是偏暗？\n4. 临近片尾，两团小亮点拉开距离并同时可见时，它们大致沿哪条对角线排列？",
+      "checks": [
+        {
+          "point": "计时方向",
+          "answer": "倒计时，数字递减",
+          "at": 4
+        },
+        {
+          "point": "发射架位置",
+          "answer": "在火箭左侧",
+          "at": 4
+        },
+        {
+          "point": "高杆上的物体",
+          "answer": "旗帜（美国国旗，答旗帜即算）",
+          "at": 57
+        },
+        {
+          "point": "箭头方向",
+          "answer": "斜向右上",
+          "at": 88
+        },
+        {
+          "point": "明暗",
+          "answer": "尾焰亮于背景，呈白色",
+          "at": 112
+        },
+        {
+          "point": "分离位置",
+          "answer": "左上和右下",
+          "at": 174
+        }
+      ],
+      "file": {
+        "process_s": 22.062,
+        "download_s": 5.716,
+        "agent_s": 16.099,
+        "answer_s": 21.757,
+        "answer": "1. 数字递减，发射架在火箭左侧。\n2. 挂着一面美国国旗（星条旗）。\n3. 箭头斜指右上方，尾焰比背景亮。\n4. 沿左上到右下的对角线排列。",
+        "usage": {
+          "total_tokens": 62647,
+          "input_tokens": 62452,
+          "cached_input_tokens": 48032,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 195,
+          "reasoning_output_tokens": 0
+        },
+        "uncached_input_tokens": 14420,
+        "media_bytes": 9500135,
+        "ok": true,
+        "frames": [
+          [0.007, 6.007, 12.007, 18.007, 24.007, 30.007, 36.007, 42.007, 48.007, 54.007, 60.007, 66.007, 72.007, 78.007, 84.007, 90.007, 96.007, 102.007, 108.007, 114.007, 120.007, 126.007, 132.007, 138.007, 144.007, 150.007, 156.007, 162.007, 168.007, 174.007, 180.007, 186.007],
+          [57.007, 58.007, 59.007, 60.527, 61.007, 62.007, 179.007, 188.567]
+        ],
+        "missed": [],
+        "score": 6
+      },
+      "old": {
+        "process_s": 14.394,
+        "preview_s": 7.204,
+        "answer_s": 14.226,
+        "answer": "1. 计时数字递减；发射架在火箭左侧。\n2. 一面美国国旗（星条旗）。\n3. 箭头斜指右上方；尾焰比背景亮。\n4. 沿左上到右下的对角线排列。",
+        "usage": {
+          "total_tokens": 10355,
+          "input_tokens": 10287,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 68,
+          "reasoning_output_tokens": 0
+        },
+        "uncached_input_tokens": 10287,
+        "media_bytes": 1209831,
+        "ok": true,
+        "allow_full": false,
+        "preview": {
+          "platform": "Wikimedia",
+          "read_mode": "range",
+          "start": 0,
+          "end": 188.616,
+          "count": 14,
+          "media_bytes": 1209831,
+          "track_bytes": 9500135,
+          "expanded": false,
+          "mode": "auto",
+          "coverage": "samples",
+          "times": [0.007, 1.527, 24.807, 26.327, 55.607, 57.127, 86.327, 87.847, 111.927, 113.447, 142.647, 144.167, 175.047, 176.567],
+          "range_requests": 9,
+          "byte_limit": 4275060,
+          "suggested_focus_count": 2,
+          "can_scan": false
+        },
+        "close": {
+          "closed": true,
+          "media_bytes": 1209831,
+          "track_bytes": 9500135,
+          "byte_limit": 4275060,
+          "fraction": 0.127349,
+          "range_requests": 9,
+          "expanded": false,
+          "read_mode": "range"
+        },
+        "missed": [],
+        "score": 6
+      },
+      "first": {
+        "process_s": 14.452,
+        "preview_s": 7.473,
+        "answer_s": 14.171,
+        "answer": "1. 计时数字递减，发射架在火箭左侧。\n2. 杆上挂着美国国旗。\n3. 箭头斜指右上方，尾焰比背景亮。\n4. 沿左上至右下的对角线排列。",
+        "usage": {
+          "total_tokens": 5938,
+          "input_tokens": 5871,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 67,
+          "reasoning_output_tokens": 0
+        },
+        "uncached_input_tokens": 5871,
+        "media_bytes": 1209831,
+        "ok": true,
+        "allow_full": false,
+        "preview": {
+          "platform": "Wikimedia",
+          "read_mode": "range",
+          "start": 0,
+          "end": 188.616,
+          "count": 14,
+          "media_bytes": 1209831,
+          "track_bytes": 9500135,
+          "expanded": false,
+          "mode": "auto",
+          "coverage": "samples",
+          "times": [0.007, 1.527, 24.807, 26.327, 55.607, 57.127, 86.327, 87.847, 111.927, 113.447, 142.647, 144.167, 175.047, 176.567],
+          "range_requests": 9,
+          "byte_limit": 4275060,
+          "suggested_focus_count": 2,
+          "can_scan": false
+        },
+        "close": {
+          "closed": true,
+          "media_bytes": 1209831,
+          "track_bytes": 9500135,
+          "byte_limit": 4275060,
+          "fraction": 0.127349,
+          "range_requests": 9,
+          "expanded": false,
+          "read_mode": "range"
+        },
+        "missed": [],
+        "score": 6
+      },
+      "auto": {
+        "process_s": 12.026,
+        "preview_s": 6.678,
+        "answer_s": 11.855,
+        "answer": "1. 计时数字递减，发射架在火箭左侧。\n2. 美国国旗（星条旗）。\n3. 箭头斜指右上方，尾焰比背景亮。\n4. 沿左上到右下的对角线排列。",
+        "usage": {
+          "total_tokens": 5939,
+          "input_tokens": 5873,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 66,
+          "reasoning_output_tokens": 0
+        },
+        "uncached_input_tokens": 5873,
+        "media_bytes": 1209831,
+        "ok": true,
+        "allow_full": false,
+        "preview": {
+          "platform": "Wikimedia",
+          "read_mode": "range",
+          "start": 0,
+          "end": 188.616,
+          "count": 14,
+          "media_bytes": 1209831,
+          "track_bytes": 9500135,
+          "expanded": false,
+          "mode": "auto",
+          "coverage": "samples",
+          "times": [0.007, 1.527, 24.807, 26.327, 55.607, 57.127, 86.327, 87.847, 111.927, 113.447, 142.647, 144.167, 175.047, 176.567],
+          "range_requests": 9,
+          "byte_limit": 4275060,
+          "suggested_focus_count": 2,
+          "can_scan": false
+        },
+        "close": {
+          "closed": true,
+          "media_bytes": 1209831,
+          "track_bytes": 9500135,
+          "byte_limit": 4275060,
+          "fraction": 0.127349,
+          "range_requests": 9,
+          "expanded": false,
+          "read_mode": "range"
+        },
+        "missed": [],
+        "score": 6
+      }
+    },
+    {
+      "id": "douyin",
+      "platform": "douyin",
+      "duration": 325.566667,
+      "bytes": 31383703,
+      "question": "请看完整条视频，仅依据画面，按编号简短回答以下四问。看不清写未确认，不要输出账号或链接。\n1. 开场讲解者上衣躯干部分是什么主色？手里拿的书写工具是什么？\n2. 他身后，红色瓶盖、带提手的灰色大桶正面，最醒目的黑色大字是什么？\n3. 中段镜头切到纸面特写，示范的是一整篇连贯文字，还是分开书写的单个笔画或笔形？\n4. 结束前展示的最后一组上下排开的短斜笔画有几笔？按画面从上到下数，第几笔最长？",
+      "checks": [
+        {
+          "point": "衣服主色",
+          "answer": "绿色、军绿色或深绿色",
+          "at": 3
+        },
+        {
+          "point": "书写工具",
+          "answer": "毛笔",
+          "at": 25
+        },
+        {
+          "point": "红盖桶正面大字",
+          "answer": "墨",
+          "at": 25
+        },
+        {
+          "point": "中段示范",
+          "answer": "分开的单独笔画或笔形",
+          "at": 145
+        },
+        {
+          "point": "末尾短斜笔画数量",
+          "answer": "三笔",
+          "at": 324.5
+        },
+        {
+          "point": "末尾最长笔画",
+          "answer": "第二笔，即中间一笔",
+          "at": 324.5
+        }
+      ],
+      "file": {
+        "process_s": 24.674,
+        "download_s": 8.432,
+        "agent_s": 16.032,
+        "answer_s": 24.331,
+        "answer": "1. 深绿色（军绿色），手里拿着毛笔。\n2. “墨”字。\n3. 分开书写的单个笔画或笔形。\n4. 共3笔，从上往下第2笔最长。",
+        "usage": {
+          "total_tokens": 61512,
+          "input_tokens": 61320,
+          "cached_input_tokens": 46919,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 192,
+          "reasoning_output_tokens": 0
+        },
+        "uncached_input_tokens": 14401,
+        "media_bytes": 31383703,
+        "ok": true,
+        "frames": [
+          [0.0, 10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 70.0, 80.0, 90.0, 100.0, 110.0, 120.0, 130.0, 140.0, 150.0, 160.0, 170.0, 180.0, 190.0, 200.0, 210.0, 220.0, 230.0, 240.0, 250.0, 260.0, 270.0, 280.0, 290.0, 300.0, 310.0, 320.0],
+          [40.0],
+          [325.5]
+        ],
+        "missed": [],
+        "score": 6
+      },
+      "old": {
+        "process_s": 19.768,
+        "preview_s": 4.464,
+        "focus_s": 14.428,
+        "answer_s": 19.646,
+        "answer": "1. 军绿色，手里拿的是毛笔。\n2. “墨”字。\n3. 分开书写的单个笔画或笔形。\n4. 共3笔，从上往下第2笔最长。",
+        "usage": {
+          "total_tokens": 34000,
+          "input_tokens": 33883,
+          "cached_input_tokens": 22028,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 117,
+          "reasoning_output_tokens": 0
+        },
+        "uncached_input_tokens": 11855,
+        "media_bytes": 4186263,
+        "ok": true,
+        "allow_full": false,
+        "preview": {
+          "platform": "douyin",
+          "read_mode": "range",
+          "start": 0,
+          "end": 325.56666666666666,
+          "count": 16,
+          "media_bytes": 1507360,
+          "track_bytes": 31383703,
+          "expanded": false,
+          "mode": "auto",
+          "coverage": "samples",
+          "times": [0.0, 25.0, 41.666666666, 64.3, 80.966666666, 105.966666666, 130.966666666, 147.633333333, 172.633333333, 189.3, 214.3, 239.3, 255.966666666, 280.966666666, 297.8, 322.8],
+          "range_requests": 18,
+          "byte_limit": 14122666,
+          "suggested_focus_count": 3,
+          "can_scan": false
+        },
+        "focus": {
+          "coverage": "focus",
+          "windows": [
+            {
+              "start": 23.0,
+              "end": 27.0,
+              "count": 120
+            },
+            {
+              "start": 322.2,
+              "end": 325.56666666666666,
+              "count": 101
+            }
+          ],
+          "times": [23.1, 23.2, 23.3, 24.233333333, 25.0, 25.8, 26.7, 322.2, 322.466666666, 322.7, 323.1, 323.2, 323.3, 323.5, 323.766666666, 324.0, 324.2, 324.533333333, 324.8, 325.233333333, 325.5],
+          "count": 221,
+          "media_bytes": 4186263,
+          "expanded": false,
+          "range_requests": 22,
+          "requested": [25, 324.2, 325.5]
+        },
+        "close": {
+          "closed": true,
+          "media_bytes": 4186263,
+          "track_bytes": 31383703,
+          "byte_limit": 14122666,
+          "fraction": 0.13339,
+          "range_requests": 22,
+          "expanded": false,
+          "read_mode": "range"
+        },
+        "missed": [],
+        "score": 6
+      },
+      "first": {
+        "process_s": 18.331,
+        "preview_s": 6.319,
+        "focus_s": 14.899,
+        "answer_s": 18.181,
+        "answer": "1. 军绿色，手里拿的是毛笔。\n2. “墨”字。\n3. 分开书写的单个笔画或笔形。\n4. 共3笔，从上往下第2笔最长。",
+        "usage": {
+          "total_tokens": 13054,
+          "input_tokens": 12941,
+          "cached_input_tokens": 5840,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 113,
+          "reasoning_output_tokens": 9
+        },
+        "uncached_input_tokens": 7101,
+        "media_bytes": 3858583,
+        "ok": true,
+        "allow_full": false,
+        "preview": {
+          "platform": "douyin",
+          "read_mode": "range",
+          "start": 0,
+          "end": 325.56666666666666,
+          "count": 21,
+          "media_bytes": 1695895,
+          "track_bytes": 31383703,
+          "expanded": false,
+          "mode": "auto",
+          "coverage": "samples",
+          "times": [0.0, 25.0, 41.666666666, 64.3, 80.966666666, 105.966666666, 130.966666666, 147.633333333, 172.633333333, 189.3, 214.3, 239.3, 255.966666666, 280.966666666, 297.8, 322.8, 323.1, 323.6, 324.1, 324.6, 325.1],
+          "range_requests": 18,
+          "byte_limit": 14122666,
+          "suggested_focus_count": 4,
+          "can_scan": false
+        },
+        "focus": {
+          "coverage": "focus",
+          "windows": [
+            {
+              "start": 23.0,
+              "end": 28.0,
+              "count": 150
+            }
+          ],
+          "crop": [0.21, 0.33, 0.48, 0.58],
+          "times": [23.1, 23.2, 23.3, 23.8, 24.166666666, 24.566666666, 25.0, 25.333333333, 25.566666666, 26.0, 26.466666666, 26.866666666, 27.233333333, 27.733333333],
+          "count": 150,
+          "media_bytes": 3858583,
+          "expanded": false,
+          "range_requests": 20,
+          "requested": [25, 26]
+        },
+        "close": {
+          "closed": true,
+          "media_bytes": 3858583,
+          "track_bytes": 31383703,
+          "byte_limit": 14122666,
+          "fraction": 0.122949,
+          "range_requests": 20,
+          "expanded": false,
+          "read_mode": "range"
+        },
+        "missed": [],
+        "score": 6
+      },
+      "auto": {
+        "process_s": 11.81,
+        "preview_s": 4.639,
+        "answer_s": 11.541,
+        "answer": "1. 军绿色（橄榄绿），手里拿着毛笔。\n2. “墨”字。\n3. 分开书写的单个笔画或笔形。\n4. 共3笔，从上往下数第2笔最长。",
+        "usage": {
+          "total_tokens": 7414,
+          "input_tokens": 7354,
+          "cached_input_tokens": 0,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 60,
+          "reasoning_output_tokens": 0
+        },
+        "uncached_input_tokens": 7354,
+        "media_bytes": 1695895,
+        "ok": true,
+        "allow_full": false,
+        "preview": {
+          "platform": "douyin",
+          "read_mode": "range",
+          "start": 0,
+          "end": 325.56666666666666,
+          "count": 21,
+          "media_bytes": 1695895,
+          "track_bytes": 31383703,
+          "expanded": false,
+          "mode": "auto",
+          "coverage": "samples",
+          "times": [0.0, 25.0, 41.666666666, 64.3, 80.966666666, 105.966666666, 130.966666666, 147.633333333, 172.633333333, 189.3, 214.3, 239.3, 255.966666666, 280.966666666, 297.8, 322.8, 323.1, 323.6, 324.1, 324.6, 325.1],
+          "range_requests": 18,
+          "byte_limit": 14122666,
+          "suggested_focus_count": 4,
+          "can_scan": false
+        },
+        "close": {
+          "closed": true,
+          "media_bytes": 1695895,
+          "track_bytes": 31383703,
+          "byte_limit": 14122666,
+          "fraction": 0.054037,
+          "range_requests": 18,
+          "expanded": false,
+          "read_mode": "range"
+        },
+        "missed": [],
+        "score": 6
+      }
+    }
+  ]
+}
