@@ -2,7 +2,8 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <title>VideoLens · 取帧对照与按键时间轴</title>
-<!-- 在本目录打开，按 960 × 496 以 2 倍像素密度截取 main，导出 comparison.png。 -->
+<!-- 用浏览器打开此页（英文版加 ?lang=en），以 2 倍像素密度截取 960 × 496 的 main，
+     分别导出 comparison.png 和 comparison.en.png。两版共用已打码的原帧和裁切位置。 -->
 <style>
   * { box-sizing: border-box }
   body { margin: 0; font: 26px/1.2 "Noto Sans SC", "Microsoft YaHei", sans-serif; color: #152638 }
@@ -29,6 +30,8 @@
   .point time { display: block; margin-top: 135px; font-size: 27px }
   .endpoint { color: #ced9e6 }
   .caption { position: absolute; top: 44px; width: 100%; font-weight: 600 }
+  :lang(en) .point { font: 600 24px/1.3 "Segoe UI", sans-serif }
+  :lang(en) .caption { width: max-content; left: 50%; transform: translateX(-50%) }
   .event { color: #68f1ce; font-weight: 600 }
   .event img { position: absolute; top: 0; max-width: none }
   .key { position: absolute; left: 50%; transform: translateX(-50%); top: 22px;
@@ -37,25 +40,35 @@
 <main>
   <!-- 两帧同为 1280 × 720，显示句尾的局部，统一放大两倍。 -->
   <div class="sample">
-    <div class="method"><strong>每秒截图</strong><time>12.000 s</time></div>
-    <div class="text" style="margin-left:22px"><img src="m12.000.png" alt="转场中的句尾" style="left:-1406px;top:-728px"></div>
+    <div class="method"><strong data-en="1 frame/sec">每秒截图</strong><time>12.000 s</time></div>
+    <div class="text" style="margin-left:22px"><img src="m12.000.png" alt="转场中的句尾" data-en="The last words blur during the transition" style="left:-1406px;top:-728px"></div>
   </div>
   <div class="sample">
     <div class="method lens"><strong>VideoLens</strong><time>11.833 s</time></div>
-    <div class="text"><img src="m11.833.png" alt="顺便优化一下性能。" style="left:-1660px;top:-678px"></div>
+    <div class="text"><img src="m11.833.png" alt="顺便优化一下性能。" data-en="And optimize performance while you’re at it." style="left:-1660px;top:-678px"></div>
   </div>
   <!-- 9 至 10 秒，60 帧/秒。点位是实际观察时间，不是按键响应时间。 -->
   <div class="rail">
-    <div class="point endpoint" style="left:0"><div class="caption">长文还在</div><time>9.000 s</time></div>
+    <div class="point endpoint" style="left:0"><div class="caption" data-en="Text visible">长文还在</div><time>9.000 s</time></div>
     <div class="point event" style="left:25%">
       <div class="key" style="width:152px"><img src="m9.25.png" alt="Ctrl + A" style="left:-404px;top:-426px"></div>
-      <time>9.250 s</time>全选
+      <time>9.250 s</time><span data-en="Select all">全选</span>
     </div>
     <div class="point event" style="left:65%">
       <div class="key" style="width:168px"><img src="m9.65.png" alt="Backspace" style="left:-396px;top:-426px"></div>
-      <time>9.650 s</time>删除
+      <time>9.650 s</time><span data-en="Delete">删除</span>
     </div>
-    <div class="point endpoint" style="left:100%"><div class="caption">已经清空</div><time>10.000 s</time></div>
+    <div class="point endpoint" style="left:100%"><div class="caption" data-en="Text cleared">已经清空</div><time>10.000 s</time></div>
   </div>
 </main>
+<script>
+  if (new URLSearchParams(location.search).get("lang") === "en") {
+    document.documentElement.lang = "en";
+    document.title = "VideoLens · Frame comparison and keystroke timeline";
+    for (const element of document.querySelectorAll("[data-en]")) {
+      if (element instanceof HTMLImageElement) element.alt = element.dataset.en;
+      else element.textContent = element.dataset.en;
+    }
+  }
+</script>
 </html>
