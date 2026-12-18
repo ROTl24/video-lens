@@ -14,7 +14,7 @@ class Unavailable(RuntimeError):
 
 
 PAGE = ("douyin.com", "iesdouyin.com")
-MEDIA = ("aweme.snssdk.com", "douyinvod.com", "douyin.com", "iesdouyin.com")
+MEDIA = ("aweme.snssdk.com", "douyinvod.com", "zjcdn.com", "douyin.com", "iesdouyin.com")
 UA = ("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) "
       "AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1")
 MAX_BYTES = 32 * 1024 * 1024
