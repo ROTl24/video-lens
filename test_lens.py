@@ -366,6 +366,27 @@ class TestLens(unittest.TestCase):
                 Ranges(client, entry)
             self.assertEqual(calls, [entry, entry])
 
+    def test_probe_allows_zjcdn_media_redirect(self):
+        entry = "https://aweme.snssdk.com/play"
+        cdn = "https://v5-dy-ov-experiment.zjcdn.com/video.mp4"
+        calls = []
+
+        def reply(request):
+            url = str(request.url)
+            calls.append(url)
+            self.assertEqual(request.headers["range"], "bytes=0-31")
+            if url == entry:
+                return httpx.Response(302, headers={"location": cdn})
+            self.assertEqual(url, cdn)
+            return httpx.Response(206, headers={"content-range": "bytes 0-31/10000"},
+                                  stream=httpx.ByteStream(bytes(32)))
+
+        with httpx.Client(transport=httpx.MockTransport(reply)) as client:
+            f = Ranges(client, entry)
+            self.assertEqual((f.url, f.total, f.used), (cdn, 10000, 32))
+            self.assertEqual(calls, [entry, cdn])
+            f.close()
+
     def test_byte_limit_and_reuse(self):
         calls = []
         with httpx.Client(transport=transport(bytes(150000), calls)) as c:
