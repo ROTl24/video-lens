@@ -6,12 +6,13 @@ import logging
 import httpx
 from yt_dlp import YoutubeDL
 from yt_dlp.extractor import get_info_extractor
+from yt_dlp.extractor.bilibili import BiliBiliIE
 from yt_dlp.globals import plugin_dirs
 from yt_dlp.networking import Request, Response
 from yt_dlp.networking.exceptions import HTTPError, TransportError
-from yt_dlp.utils import YoutubeDLError, determine_ext
+from yt_dlp.utils import ExtractorError, YoutubeDLError, determine_ext
 
-from source import Unavailable, public_url
+from source import ATTEMPTS, Unavailable, public_url
 
 
 # Only the matching single-video extractor is enabled. An extractor's ancillary
@@ -48,6 +49,27 @@ def is_platform(host: str) -> bool:
     return host.lower() in _HOSTS
 
 
+class _BiliBiliIE(BiliBiliIE):
+    """Add the page player's muxed MP4 to the silent DASH tracks; _rank prefers it."""
+
+    def _download_playinfo(self, bvid, cid, headers=None, query=None, fatal=True):
+        info = super()._download_playinfo(bvid, cid, headers, query, fatal)
+        if info and info.get("dash"):
+            for track in info["dash"].get("video") or ():
+                # Edge nodes on odd ports are listed first, the main CDN as a backup.
+                main = next((u for u in track.get("backupUrl") or () if httpx.URL(u).port is None), None)
+                if main:
+                    track["baseUrl"] = main
+            muxed = {**(query or {}), "platform": "html5", "fnval": 1, "qn": 64, "high_quality": 1}
+            try:
+                extra = super()._download_playinfo(bvid, cid, headers, muxed, fatal=False)
+            except ExtractorError:
+                extra = None  # An undocumented endpoint. DASH is still playable without it.
+            if extra and extra.get("durl"):
+                info = {**info, "durl": extra["durl"], "quality": extra["quality"]}
+        return info
+
+
 class _Pages(YoutubeDL):
     """Keep yt-dlp's page traffic separate from the byte-budgeted media reader."""
 
@@ -60,13 +82,21 @@ class _Pages(YoutubeDL):
                               geo_bypass=False, js_runtimes={}, extractor_retries=0,
                               extractor_args={"youtube": {"skip": ["dash", "hls"]}}),
                          auto_init=False)
-        self.add_info_extractor(get_info_extractor(key))
+        self.add_info_extractor(_BiliBiliIE() if key == "BiliBili" else get_info_extractor(key))
         self.hosts = _PAGES[key] + _API.get(key, ())
         self.http = httpx.Client(headers=dict(self.params["http_headers"]),
-                                 cookies=self.cookiejar, timeout=12)
+                                 cookies=self.cookiejar, timeout=httpx.Timeout(12, connect=5))
         self.add_close_hook(self.http.close)
 
     def urlopen(self, req):
+        for attempt in range(1, ATTEMPTS + 1):
+            try:
+                return self._send(req)
+            except httpx.TransportError:
+                if attempt == ATTEMPTS:
+                    raise
+
+    def _send(self, req):
         if isinstance(req, str):
             req = Request(req)
         request = self.http.build_request(req.method, req.url, headers=dict(req.headers), content=req.data)

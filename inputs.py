@@ -45,10 +45,11 @@ class PublicTransport(httpx.BaseTransport):
             try:
                 records = socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
             except OSError:
-                raise Unavailable("无法解析视频地址。") from None
+                raise Unavailable("无法解析视频地址。请检查网络，或改用本地视频文件。") from None
             addresses = [ip_address(r[4][0]) for r in records]
             if not addresses or any(not ip.is_global or ip.is_multicast for ip in addresses):
-                raise Unavailable("只允许访问公网视频地址。")
+                raise Unavailable("只允许访问公网视频地址。如果开着代理软件，请关闭虚拟网卡（TUN）模式，"
+                                  "或改用本地视频文件。")
             # Pools are separated by original hostname, including on shared CDNs.
             self.routes[host] = str(min(addresses, key=lambda x: x.version)), httpx.HTTPTransport()
         ip, pool = self.routes[host]
@@ -95,7 +96,8 @@ def open_media(stack, key, *, transport, prefix, allow_full, auto=False):
 
     link = httpx.URL(key)
     if link.host in ("v.douyin.com", "www.iesdouyin.com"):
-        client = stack.enter_context(httpx.Client(headers={"User-Agent": UA}, timeout=12, transport=transport))
+        client = stack.enter_context(httpx.Client(headers={"User-Agent": UA}, timeout=httpx.Timeout(12, connect=5),
+                                                  transport=transport))
         meta, url = resolve(client, key)
         meta["platform"] = "douyin"
         return meta, Ranges(client, url, prefix=prefix, allow_full=allow_full)
@@ -106,8 +108,12 @@ def open_media(stack, key, *, transport, prefix, allow_full, auto=False):
         import platforms
         if platforms.is_platform(link.host):
             meta, url, headers = platforms.extract(key, prefetch=True) if auto else platforms.extract(key)
-    client = stack.enter_context(httpx.Client(timeout=15, transport=transport or PublicTransport()))
-    return meta, Ranges(client, url, prefix=prefix, allow_full=allow_full, domains=None, headers=headers)
+    client = stack.enter_context(httpx.Client(timeout=httpx.Timeout(15, connect=5),
+                                              transport=transport or PublicTransport()))
+    # Bilibili's stores tag one file differently, by how each copy was uploaded.
+    # Its URLs name a fixed encode, so the length check is the usable one there.
+    return meta, Ranges(client, url, prefix=prefix, allow_full=allow_full, domains=None, headers=headers,
+                        etags=meta["platform"] != "BiliBili")
 
 
 def container_format(source):

@@ -18,6 +18,8 @@ MEDIA = ("aweme.snssdk.com", "douyinvod.com", "zjcdn.com", "douyin.com", "iesdou
 UA = ("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) "
       "AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1")
 MAX_BYTES = 32 * 1024 * 1024
+# Consecutive failures without a single new byte before giving up on a request.
+ATTEMPTS = 3
 
 
 def share_url(text):
@@ -34,10 +36,11 @@ def share_url(text):
 
 
 def public_url(url):
+    # Any port: CDNs serve media on 8082 or 4483. The transport or the domain
+    # list, not the port number, is what keeps requests off private services.
     target = httpx.URL(url)
-    if (target.scheme != "https" or not target.host or target.userinfo
-            or target.port not in (443, None) or "%" in target.host):
-        raise Unavailable("仅接受无账号密码、使用标准端口的公开 HTTPS 地址。")
+    if target.scheme != "https" or not target.host or target.userinfo or "%" in target.host:
+        raise Unavailable("仅接受无账号密码的公开 HTTPS 地址。")
     return target
 
 
@@ -49,7 +52,7 @@ def fetch(client, url, domains, headers=None, *, refresh=None):
             # Never contact an off-list host. Resolve the same byte range once more
             # at the original entry, within the existing five-hop limit.
             if not refresh or url == refresh:
-                raise Unavailable("页面或媒体跳转到了不支持的地址。")
+                raise Unavailable("页面或媒体跳转到了不支持的地址。请改用本地视频文件。")
             url, refresh = refresh, None
             continue
         with client.stream("GET", target, headers=headers) as response:
@@ -61,17 +64,17 @@ def fetch(client, url, domains, headers=None, *, refresh=None):
                 yield response
                 return
             if response.status_code >= 400:
-                raise Unavailable(f"视频源返回 HTTP {response.status_code}，请检查链接是否仍可公开访问。")
+                raise Unavailable(f"视频源返回 HTTP {response.status_code}，请检查链接是否仍可公开访问，或改用本地视频文件。")
             yield response
             return
-    raise Unavailable("链接跳转过多。")
+    raise Unavailable("链接跳转过多。请改用本地视频文件。")
 
 
 def resolve(client, url):
     with fetch(client, url, PAGE) as response:
         match = re.search(r"/(?:share/)?video/(\d+)/?$", response.url.path)
         if not match or response.status_code != 200:
-            raise Unavailable("未找到公开作品页，可能需要在抖音确认访问权限。")
+            raise Unavailable("未找到公开作品页，可能需要在抖音确认访问权限，或改用本地视频文件。")
         work_id = match[1]
         if urlsplit(url).hostname != "v.douyin.com" and work_id != url.rstrip("/").split("/")[-1]:
             raise Unavailable("跳转后的作品编号与原链接不一致。")
@@ -83,7 +86,7 @@ def resolve(client, url):
     html = buf.decode("utf-8", "replace")
     marker = re.search(r"window\._ROUTER_DATA\s*=\s*", html)
     if not marker:
-        raise Unavailable("分享页未提供作品信息；不分析推荐或登录页面。")
+        raise Unavailable("分享页未提供作品信息；不分析推荐或登录页面。请改用本地视频文件。")
     data, _ = json.JSONDecoder().raw_decode(html, marker.end())
     for page in data["loaderData"].values():
         if not page:
@@ -95,16 +98,18 @@ def resolve(client, url):
             meta = dict(id=work_id, author=item["author"]["nickname"],
                         title=item["desc"], page_duration=video["duration"] / 1000)
             return meta, video["play_addr"]["url_list"][0]
-    raise Unavailable("未找到与作品编号一致的播放源。")
+    raise Unavailable("未找到与作品编号一致的播放源。请改用本地视频文件。")
 
 
 class Ranges:
     """Seekable file for FFmpeg. No filesystem fallback; blocks live for one session."""
-    def __init__(self, client, url, *, prefix=False, allow_full=False, domains=MEDIA, headers=None):
+    def __init__(self, client, url, *, prefix=False, allow_full=False, domains=MEDIA, headers=None,
+                 etags=True):
         self.client = client
         self.domains = domains
         self.headers = {"Referer": "https://www.iesdouyin.com/"} if headers is None else headers
         self.allow_full = allow_full
+        self.etags = etags
         self.complete = False
         self.entry = self.url = url
         self.pos = self.used = self.requests = 0
@@ -224,11 +229,37 @@ class Ranges:
             data.extend(part)
         if len(data) != size:
             raise Unavailable("整片传输不完整。")
-        self.used = self.total = size
+        self.total = size
         self.complete = True
         return data
 
     def _chunks(self, start, end, chunk_size=65536):
+        """Read one range in chunk_size pieces, resuming at the exact byte after a drop.
+
+        A CDN may close the connection at a cache slice boundary every time, so
+        repeating the same request cannot get past it."""
+        buffer = bytearray()
+        failures = 0
+        while start <= end:
+            try:
+                for part in self._request(start, end):
+                    failures = 0
+                    start += len(part)
+                    buffer += part
+                    while len(buffer) >= chunk_size:
+                        self.used += chunk_size
+                        yield bytes(buffer[:chunk_size])
+                        del buffer[:chunk_size]
+            except httpx.TransportError:
+                failures += 1
+                # Without a known length this may be a whole-file read. Never repeat that.
+                if failures == ATTEMPTS or (self.total is None and self.allow_full):
+                    raise
+        if buffer:
+            self.used += len(buffer)
+            yield bytes(buffer)
+
+    def _request(self, start, end):
         count = end - start + 1
         if self.used + count > self.limit:
             raise self._limit_error()
@@ -267,19 +298,16 @@ class Ranges:
             tag = r.headers.get("etag")
             if self.total is None:
                 self.total = total
-                self.etag = tag if tag and not tag.startswith("W/") else None
+                self.etag = tag if self.etags and tag and not tag.startswith("W/") else None
             elif total != self.total or (self.etag and tag != self.etag):
                 raise Unavailable("媒体版本改变，停止拼接。请勿重试取帧，改用用户提供的本地文件。")
             self.url = str(r.url)
             self.requests += 1
             received = 0
-            for part in r.iter_raw(chunk_size):
-                self.used += len(part)
+            for part in r.iter_raw():
                 received += len(part)
                 if received > count:
                     raise Unavailable("分段实际长度超过声明。")
-                if received < count and len(part) < chunk_size:
-                    raise Unavailable("分段传输不完整。")
                 yield part
             if received != count:
                 raise Unavailable("分段传输不完整。")

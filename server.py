@@ -38,7 +38,9 @@ def safe_media():
     # Report the type of network/decode error rather than signed upstream URLs.
     try:
         yield
-    except (httpx.HTTPError, httpx.InvalidURL, av.FFmpegError, OSError, KeyError, IndexError,
+    except httpx.HTTPError as error:
+        raise Unavailable(f"视频源连接失败，请稍后重试或改用本地视频文件：{type(error).__name__}") from None
+    except (httpx.InvalidURL, av.FFmpegError, OSError, KeyError, IndexError,
             ValueError, TypeError, AttributeError) as error:
         raise Unavailable(f"无法读取视频，请检查来源、文件权限及格式：{type(error).__name__}") from None
 

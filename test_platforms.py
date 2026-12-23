@@ -1,5 +1,6 @@
 """Exercise the real yt-dlp boundary using only mocked HTTP responses."""
 from functools import partial
+import json
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -46,10 +47,70 @@ class PlatformTests(TestCase):
             collect.assert_called_once_with("https://www.bilibili.com/video/BVexample?p=2",
                                             download=False, process=False)
 
+    def test_bilibili_prefers_muxed_track_and_falls_back_to_dash(self):
+        node = "https://node.mcdn.bilivideo.cn:8082/1-30064.m4s?sig=a"
+        silent = "https://upos.bilivideo.com/1-30064.m4s?sig=c"
+        muxed = "https://upos.bilivideo.com/1-192.mp4?sig=b"
+        page = dict(videoData=dict(bvid="BV1GJ411x7h7", aid=1, cid=2, title="Demo", pages=[dict(cid=2)]))
+        dash = dict(quality=64, timelength=9000, support_formats=[dict(quality=64, new_description="720P")],
+                    dash=dict(audio=[dict(id=30280, baseUrl="https://node.example/a.m4s", mimeType="audio/mp4",
+                                          codecs="mp4a.40.2")],
+                              video=[dict(id=64, baseUrl=node, mimeType="video/mp4", codecs="avc1.64001F",
+                                          width=1280, height=720)]))
+        part = dict(url=muxed, length=9000, size=4096)
+        ok = lambda data: httpx.Response(200, json=dict(code=0, data=data))
+        for name, html5, expected in [
+            ("muxed", ok(dict(quality=64, durl=[part])), muxed),
+            ("denied", httpx.Response(412), silent),
+            ("error code", httpx.Response(200, json=dict(code=-404, message="no")), silent),
+            ("no address", ok(dict(quality=64)), silent),
+            ("split parts", ok(dict(quality=64, durl=[part, part])), silent),
+            ("edge node only", ok({}), node),
+        ]:
+            asked = []
+            backups = [node.replace("8082", "4483")] + ([silent] if expected != node else [])
+            dash["dash"]["video"][0].update(baseUrl=node, backupUrl=backups)
+
+            def site(request):
+                self.assertIn(request.url.host, ("www.bilibili.com", "api.bilibili.com"))
+                if request.url.host == "www.bilibili.com":
+                    return httpx.Response(200, html=f"<script>window.__INITIAL_STATE__={json.dumps(page)};</script>")
+                if request.url.path.endswith("/nav"):
+                    return ok(dict(wbi_img=dict(img_url="https://i.example/" + "a" * 32 + ".png",
+                                                sub_url="https://i.example/" + "b" * 32 + ".png")))
+                if request.url.path.endswith("/playurl"):
+                    asked.append(request.url.params.get("platform"))
+                    return html5 if asked[-1] == "html5" else ok(dash)
+                return ok({})
+
+            with self.subTest(name), metadata(site):
+                info, url, headers = extract("https://www.bilibili.com/video/BV1GJ411x7h7")
+                self.assertEqual(url, expected)
+                self.assertEqual((info["id"], info["platform"], info["page_duration"]), ("BV1GJ411x7h7", "BiliBili", 9))
+                self.assertEqual(headers["Referer"], "https://www.bilibili.com/")
+                self.assertEqual(asked, [None, "html5"])
+
+    def test_metadata_retries_dropped_connections_only(self):
+        for failures, passes in [(2, True), (3, False)]:
+            calls = []
+
+            def api(request):
+                calls.append(1)
+                if len(calls) <= failures:
+                    raise httpx.ConnectTimeout("slow", request=request)
+                return httpx.Response(200, json={"status": 2, "title": "Single", "files": {
+                    "mp4": {"url": "https://cdn.example/test.mp4", "height": 720}}})
+            with self.subTest(failures=failures), metadata(api):
+                if passes:
+                    self.assertEqual(extract("https://streamable.com/abc")[1], "https://cdn.example/test.mp4")
+                else:
+                    self.assertRaises(Unavailable, extract, "https://streamable.com/abc")
+                self.assertEqual(len(calls), 3)
+
     def test_playlist_and_unknown_hosts_never_trigger_generic_extraction(self):
         with patch("httpx.Client.send") as send:
             for url in ["https://www.youtube.com/playlist?list=foo", "https://youtube.com.evil.test/watch",
-                        "https://www.bilibili.com:444/video/test", "https://user@vimeo.com/123"]:
+                        "https://user@vimeo.com/123"]:
                 with self.subTest(url=url), self.assertRaises(Unavailable):
                     extract(url)
             send.assert_not_called()
