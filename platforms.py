@@ -1,7 +1,9 @@
 """Resolve one public platform page. yt-dlp never downloads or merges media."""
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from io import BytesIO
 import logging
+from urllib.parse import urljoin
 
 import httpx
 from yt_dlp import YoutubeDL
@@ -13,6 +15,7 @@ from yt_dlp.networking.exceptions import HTTPError, TransportError
 from yt_dlp.utils import ExtractorError, YoutubeDLError, determine_ext
 
 from source import ATTEMPTS, Unavailable, public_url
+from speech import cues
 
 
 # Only the matching single-video extractor is enabled. An extractor's ancillary
@@ -55,7 +58,7 @@ class _BiliBiliIE(BiliBiliIE):
     def _download_playinfo(self, bvid, cid, headers=None, query=None, fatal=True):
         info = super()._download_playinfo(bvid, cid, headers, query, fatal)
         if info and info.get("dash"):
-            for track in info["dash"].get("video") or ():
+            for track in (info["dash"].get("video") or []) + (info["dash"].get("audio") or []):
                 # Edge nodes on odd ports are listed first, the main CDN as a backup.
                 main = next((u for u in track.get("backupUrl") or () if httpx.URL(u).port is None), None)
                 if main:
@@ -139,13 +142,62 @@ class _Pages(YoutubeDL):
         return self.extract_info(str(target.copy_with(fragment=None)), download=False, process=False)
 
 
-def _playable(fmt):
+def _direct(fmt, *kinds):
     url = fmt.get("url") or ""
     ext = determine_ext(url, default_ext="").lower()
     return (url.startswith("https://") and fmt.get("protocol") in (None, "https")
-            and not fmt.get("has_drm") and not fmt.get("fragments")
-            and fmt.get("vcodec") != "none" and ext not in ("mpd", "m3u8")
-            and (fmt.get("ext") or ext).lower() in ("mp4", "webm"))
+            and not fmt.get("has_drm") and not fmt.get("fragments") and ext not in ("mpd", "m3u8")
+            and (fmt.get("ext") or ext).lower() in kinds)
+
+
+def _playable(fmt):
+    return fmt.get("vcodec") != "none" and _direct(fmt, "mp4", "webm")
+
+
+def _voice(info):
+    """The smallest separate audio track. Speech does not need a higher bitrate."""
+    tracks = [f for f in info.get("formats") or ()
+              if f.get("vcodec") == "none" and f.get("acodec") != "none" and _direct(f, "m4a", "mp4", "webm")]
+    return min(tracks, key=lambda f: f.get("tbr") or f.get("abr") or 10**6, default=None)
+
+
+def _captions(info):
+    """Published subtitles first, then the site's own transcript of the original speech."""
+    spoken = (info.get("language") or "").lower().split("-")[0]
+    written = {k: v for k, v in (info.get("subtitles") or {}).items() if k not in ("danmaku", "live_chat")}
+    machine = {k: v for k, v in (info.get("automatic_captions") or {}).items()
+               if k.endswith("-orig") or (spoken and k.lower() == spoken)}
+    for kind, tracks in (("subtitles", written), ("auto_captions", machine)):
+        def preference(key):
+            base = key.lower().split("-")[0]
+            return base != spoken, base != "zh", base != "en"
+        for language in sorted(tracks, key=preference):
+            for item in tracks[language]:
+                if item.get("ext") in ("vtt", "srt") and (item.get("url") or item.get("data")):
+                    return dict(kind=kind, language=language, url=item.get("url"), data=item.get("data"))
+    return None
+
+
+def read_captions(key, track):
+    """Download one caption file through the same host list as the page itself."""
+    if track["data"]:
+        return cues(track["data"])
+    with _Pages(key) as pages:
+        def read(url):
+            return pages.urlopen(url).read().decode("utf8", "replace")
+
+        try:
+            text = read(track["url"])
+            if not text.startswith("#EXTM3U"):
+                return cues(text)
+            # One file per half minute. Times match the MP4, which lacks the playlist's intro.
+            parts = [urljoin(track["url"], line) for line in text.splitlines() if line and line[0] != "#"]
+            with ThreadPoolExecutor(6) as pool:
+                texts = pool.map(read, parts)
+                # A line that spans two files appears in both.
+                return list(dict.fromkeys(cue for text in texts for cue in cues(text)))
+        except (YoutubeDLError, HTTPError, TransportError, httpx.HTTPError, Unavailable):
+            return []  # The audio track can still be transcribed.
 
 
 def _rank(fmt):
@@ -183,10 +235,27 @@ def extract(url: str, *, prefetch=False):
             if prefetch and key == "PeerTube":
                 from fragments import fragment_index
                 hints = fragment_index(pages, info.get("formats") or (), track)
-    except (YoutubeDLError, httpx.HTTPError, httpx.InvalidURL, ValueError):
+    except (YoutubeDLError, httpx.HTTPError, httpx.InvalidURL, ValueError) as error:
+        if "not a bot" in str(error):
+            raise Unavailable("YouTube 要求登录以确认不是机器人，本工具不会绕过。链接本身没有问题，"
+                              "请换个网络或过段时间再试，也可以改用本地视频文件。") from None
+        if isinstance(error, httpx.TransportError):
+            raise Unavailable("连接视频网站超时或中断，请检查网络后重试，或改用本地视频文件。") from None
         raise Unavailable("无法解析公开作品页，请确认无需登录即可观看，或改用直链或本地文件。") from None
+    meta = dict(id=str(info["id"]), author=info.get("uploader") or "", title=info.get("title") or "",
+                page_duration=info.get("duration") or track.get("duration"), platform=key)
+    if hints:
+        meta["_fragment_index"] = hints
+    if captions := _captions(info):
+        meta["_captions"] = captions
+    if voice := _voice(info):
+        meta["_voice"] = voice["url"], _headers(agent, info, voice)
+    return meta, track["url"], _headers(agent, info, track)
+
+
+def _headers(agent, *sources):
     headers = {"User-Agent": agent}
-    for item in (info, track):
+    for item in sources:
         for name, value in (item.get("http_headers") or {}).items():
             if name.lower() == "user-agent":
                 headers["User-Agent"] = value
@@ -194,8 +263,4 @@ def extract(url: str, *, prefetch=False):
                 # Never forward a page's tokens to a different host.
                 path = "/" if name.lower() == "referer" else ""
                 headers[name.title()] = str(public_url(value).copy_with(path=path, query=None, fragment=None))
-    meta = dict(id=str(info["id"]), author=info.get("uploader") or "", title=info.get("title") or "",
-                page_duration=info.get("duration") or track.get("duration"), platform=key)
-    if hints:
-        meta["_fragment_index"] = hints
-    return meta, track["url"], headers
+    return headers

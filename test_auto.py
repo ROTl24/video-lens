@@ -179,6 +179,36 @@ class TestAuto(TestCase):
             self.assertLess(source.used, length + 128 * 1024)
             source.close()
 
+    def test_index_is_found_across_a_block_edge(self):
+        # A 28-byte ftyp puts the next box header across the end of the 32-byte probe.
+        moov = (1000).to_bytes(4, "big") + b"moov" + bytes(992)
+        rest = b"".join((900_000).to_bytes(4, "big") + b"moof" + bytes(899_992) for _ in range(9))
+        movie = (28).to_bytes(4, "big") + b"ftyp" + bytes(20) + moov + rest
+        with httpx.Client(transport=transport(movie, self.calls)) as client:
+            source = Ranges(client, MEDIA, prefix=True)
+            source.prepare_samples()
+            self.assertEqual(len(self.calls), 2)  # Length probe and prefix. No walk along the fragments.
+            source.close()
+
+    def test_tail_index_is_fetched_in_one_request(self):
+        length = 900 * 1024
+        for wide in (False, True):
+            size = 8 * 1024**2
+            media = ((1).to_bytes(4, "big") + b"mdat" + size.to_bytes(8, "big") if wide
+                     else size.to_bytes(4, "big") + b"mdat" + bytes(8)) + bytes(size - 16)
+            index = length.to_bytes(4, "big") + b"moov" + bytes(length - 8)
+            movie = (32).to_bytes(4, "big") + b"ftyp" + bytes(24) + media + index
+            self.calls.clear()
+            with self.subTest(wide=wide), httpx.Client(transport=transport(movie, self.calls)) as client:
+                source = Ranges(client, MEDIA, prefix=True)
+                source.prepare_samples()
+                source.seek(len(movie) - length)
+                self.assertEqual(source.read(8), index[:8])
+                source.seek(len(movie) - 1)
+                self.assertEqual(source.read(1), b"\x00")
+                self.assertEqual(len(self.calls), 4)  # Length probe, prefix, box header, index remainder.
+                source.close()
+
     def test_index_prefetch_never_reads_a_cached_block_twice(self):
         with httpx.Client(transport=transport(self.movie, self.calls)) as client:
             source = Ranges(client, MEDIA, prefix=True)
@@ -186,7 +216,7 @@ class TestAuto(TestCase):
             step = source.block_size
             initial = source.used
             # The metadata prefix can span several small cache blocks.
-            last = max(source.blocks)
+            last = max(b for b in source.blocks if b < source.total // 2)  # Not the tail index.
             requests = [(last + i * step, step) for i in (0, 2, 3, 2, 6, 8)]
             source.prefetch(requests)
             first = list(self.calls)
@@ -212,7 +242,7 @@ class TestAuto(TestCase):
             source.prepare_samples()
             block_size = source.block_size
             initial = source.used
-            last = max(source.blocks)
+            last = max(b for b in source.blocks if b < source.total // 2)  # Not the tail index.
             changed_offset = last + 2 * block_size
             with self.assertRaisesRegex(Unavailable, "版本改变"):
                 source.prefetch([(last + i * block_size, 1) for i in (2, 4, 6, 8)])

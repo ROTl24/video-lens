@@ -77,12 +77,17 @@ def _bounded(frame):
                             height=max(1, round(frame.height * scale)), format="bgr24")
 
 
+def spread(duration, usual, spacing):
+    """Keep short videos as they are. Beyond that, one sample per spacing seconds, up to 40."""
+    return max(usual, min(40, math.ceil(duration / spacing)))
+
+
 def _keyframes(lens):
     """A byte-limited source cannot be read end to end. Seek to actual sync samples."""
     source = lens.source
     frames = {}
     # Allow for the index, packet overhead, and variable keyframe sizes.
-    slots = min(18, max(3, (source.limit - source.used) // (3 * source.block_size)))
+    slots = min(spread(lens.stop, 18, 20), max(3, (source.limit - source.used) // (3 * source.block_size)))
     with lens.container() as media:
         stream = media.streams.video[0]
         stream.cctx.thread_count = 1

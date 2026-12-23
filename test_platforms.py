@@ -5,7 +5,7 @@ from unittest import TestCase
 from unittest.mock import patch
 
 import httpx
-from yt_dlp.utils import DownloadError
+from yt_dlp.utils import DownloadError, ExtractorError
 
 from platforms import _Pages, extract, is_platform
 from source import Unavailable
@@ -70,6 +70,7 @@ class PlatformTests(TestCase):
             asked = []
             backups = [node.replace("8082", "4483")] + ([silent] if expected != node else [])
             dash["dash"]["video"][0].update(baseUrl=node, backupUrl=backups)
+            dash["dash"]["audio"][0]["backupUrl"] = ["https://node.example:4483/a.m4s", "https://main.example/a.m4s"]
 
             def site(request):
                 self.assertIn(request.url.host, ("www.bilibili.com", "api.bilibili.com"))
@@ -89,6 +90,19 @@ class PlatformTests(TestCase):
                 self.assertEqual((info["id"], info["platform"], info["page_duration"]), ("BV1GJ411x7h7", "BiliBili", 9))
                 self.assertEqual(headers["Referer"], "https://www.bilibili.com/")
                 self.assertEqual(asked, [None, "html5"])
+                sound, sound_headers = info["_voice"]
+                self.assertEqual(sound, "https://main.example/a.m4s")
+                self.assertEqual(sound_headers["Referer"], "https://www.bilibili.com/")
+
+    def test_bot_check_is_named_and_not_retried(self):
+        asked = []
+
+        def refuse(self, *args, **kwargs):
+            asked.append(1)
+            raise ExtractorError("Sign in to confirm you’re not a bot. Use --cookies", expected=True)
+        with patch.object(_Pages, "page", refuse), self.assertRaisesRegex(Unavailable, "机器人.*链接本身没有问题"):
+            extract("https://www.youtube.com/watch?v=aircAruvnKk")
+        self.assertEqual(len(asked), 1)
 
     def test_metadata_retries_dropped_connections_only(self):
         for failures, passes in [(2, True), (3, False)]:

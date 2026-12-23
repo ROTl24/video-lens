@@ -1,10 +1,25 @@
 # VideoLens
 
-[简体中文](README.md) · **English** · [Download v0.5.0](https://github.com/ROTl24/video-lens/releases/download/v0.5.0/VideoLens-v0.5.0.zip)
+[简体中文](README.md) · **English** · [Download v0.6.0](https://github.com/ROTl24/video-lens/releases/download/v0.6.0/VideoLens-v0.6.0.zip)
 
 **A better way for AI to watch videos.** Give Codex a public video URL or a local file path. VideoLens reads online videos in segments and scans the clip locally for keystrokes, subtitles and scene changes.
 
 **[Install](#install-with-an-agent)** · [Ask about a video](#ask-about-a-video) · [Four-way benchmark](#v050-four-way-benchmark) · [Platforms](#v030-tests-across-eight-platforms) · [Fast Mode tests](#douyin-three-ways-to-ask-about-the-same-clip) · [Compare](#how-videolens-compares)
+
+## New in v0.6.0
+
+- **Speech:** VideoLens reads the site's captions first. If there are none, it transcribes Chinese, Cantonese, English, Japanese or Korean on your computer. No audio is uploaded. The speech model is a one-time 239 MB download that needs your consent.
+- **Long videos:** A 19-minute video now gets a frame about every 30 seconds instead of every 70, plus up to 4 runs checked frame by frame.
+- **Bilibili:** Most Bilibili videos failed to open in v0.5.0. They work again, and reads resume after a dropped connection.
+- **YouTube:** VideoLens now says when YouTube asks you to confirm you're not a bot. It does not bypass that check, so some videos still won't open.
+
+| Video tested | Frames and speech ready | Speech source | Media read |
+| :--- | ---: | :--- | ---: |
+| Bilibili, 31:29 | 43.4 s | Local, 138 passages | 20.7 MB of 160.8 MB |
+| TED, 19:08 | 16.9 s | Site captions, 98 passages | 3.8 MB of 161.0 MB |
+| Douyin, 1:22, music only | 9.7 s | Local | 5.0 MB of 29.2 MB |
+
+One run each on a 20-core Windows PC, 2026-12-23, excluding the model download. Transcription runs at about 40 times playback speed. Names and technical terms may be misheard. The v0.5.0 benchmark below was not repeated with this version.
 
 ## v0.5.0 four-way benchmark
 
@@ -44,11 +59,11 @@
 Copy this block into an agent that can run commands on your Windows PC, or use [manual setup](#manual-setup).
 
 ```text
-Install VideoLens v0.5.0 on Windows. Download this ZIP and extract it to a permanent folder:
-https://github.com/ROTl24/video-lens/releases/download/v0.5.0/VideoLens-v0.5.0.zip
+Install VideoLens v0.6.0 on Windows. Download this ZIP and extract it to a permanent folder:
+https://github.com/ROTl24/video-lens/releases/download/v0.6.0/VideoLens-v0.6.0.zip
 Follow INSTALL.md to check uv and Codex CLI, sync dependencies and register douyin-lens.
-Check any existing registration before replacing it. Verify that all 9 MCP tools are listed,
-including video_inspect. Tell me where you installed it and how to start it.
+Check any existing registration before replacing it. Verify that all 10 MCP tools are listed,
+including video_inspect. Ask whether I want the 239 MB local speech model. Tell me where you installed it and how to start it.
 ```
 
 ### Ask about a video
@@ -59,7 +74,7 @@ including video_inspect. Tell me where you installed it and how to start it.
 uv run --frozen python watch.py "D:\Videos\recording.mp4" "What is this video about?"
 ```
 
-VideoLens samples the timeline and uses visual changes and gaps between samples to choose short runs for frame-by-frame inspection within the read budget. It merges and deduplicates timestamped frames and text. Your agent answers from that evidence and can revisit or zoom in on unclear details.
+VideoLens samples the timeline and uses visual changes and gaps between samples to choose short runs for frame-by-frame inspection within the read budget. It organizes frames, on-screen text and speech by time. Your agent answers from that evidence and can revisit or zoom in on unclear details.
 
 For a specific moment, ask “Which key did they press at 38 seconds?” or use `--start 36 --end 40` to limit the interval. Run `watch.py` without arguments for interactive questions.
 
@@ -201,6 +216,7 @@ Answers and usage: [Link only](docs/link-comparison.json) · [Full file and Fast
 | --- | --- |
 | ✅ Fast preview | A timestamped frame grid and text hints in one call |
 | ✅ Auto analysis | Sample the timeline, inspect selected runs frame by frame and merge timestamped frames and text |
+| ✅ Speech | Timestamped site captions, or a transcript made on your computer |
 | ✅ Precise frame extraction | Frames at specific timestamps and crops of selected regions |
 | ✅ Storyboards | Scene boundaries and representative frames |
 | ✅ Change detection | Timestamps for brief visual changes |
@@ -224,7 +240,7 @@ An explicit clip can span up to **16 seconds**. Timeline previews can cover long
 <details>
 <summary>Comparison sources and limits</summary>
 
-- **VideoLens** reads at most 45% of the selected track or 32 MiB per session by default, whichever is smaller. This network limit does not apply to local files. VideoLens measures shifts, zoom and rotation in the image and can extract existing audio. It does not transcribe speech.
+- **VideoLens** reads at most 45% of the selected track or 32 MiB per session by default, whichever is smaller. This network limit does not apply to local files. VideoLens measures shifts, zoom and rotation in the image and can extract existing audio. Without site captions it transcribes speech locally, with no API key.
 
 - **douyin-video-read** has a [configurable capture interval](https://github.com/52Siriyue/douyin-video-read/blob/8e046b1912b8db35970f7f23dc185a3db4112329/scripts/capture_frames.py#L180-L229). At the default interval, the capture after 9 seconds is at 10.5 seconds, skipping both keystrokes in the opening example.
 
@@ -240,10 +256,16 @@ An explicit clip can span up to **16 seconds**. Timeline previews can cover long
 
 ## Manual setup
 
-On Windows, install `uv` and sign in to Codex CLI. Extract the [v0.5.0 ZIP](https://github.com/ROTl24/video-lens/releases/download/v0.5.0/VideoLens-v0.5.0.zip). Open PowerShell in the folder containing `pyproject.toml` and run:
+On Windows, install `uv` and sign in to Codex CLI. Extract the [v0.6.0 ZIP](https://github.com/ROTl24/video-lens/releases/download/v0.6.0/VideoLens-v0.6.0.zip). Open PowerShell in the folder containing `pyproject.toml` and run:
 
 ```powershell
 uv sync --frozen --python 3.13
+```
+
+Optional: to transcribe videos without captions, download the 239 MB speech model once. It is stored in `~/.cache/video-lens`.
+
+```powershell
+uv run --frozen python speech.py
 ```
 
 Run `uv run --frozen python watch.py` to ask about a video. Use `--start` and `--end` to select an interval in seconds. Questions use your current Codex account and model.
@@ -263,7 +285,7 @@ The name `douyin-lens` stays the same across platforms. If it already points to 
 codex mcp add douyin-lens -- "$PWD\.venv\Scripts\python.exe" "$PWD\server.py"
 ```
 
-Verify that Codex can list all 9 tools, including `video_inspect`, without opening a video:
+Verify that Codex can list all 10 tools, including `video_inspect`, without opening a video:
 
 ```powershell
 uv run --frozen python verify_live.py --registered --list-tools

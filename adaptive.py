@@ -8,7 +8,7 @@ import numpy as np
 
 import overview
 from lens import instant, seconds
-from longform import _bounded, _keyframes, _scan
+from longform import _bounded, _keyframes, _scan, spread
 from source import Unavailable
 
 
@@ -60,7 +60,9 @@ def _windows(lens, samples, keys, stream):
     """Rank uncovered stretches, then admit only affordable, independent runs."""
     source = lens.source
     available = source.limit - source.used
-    budget = min(available * 3 // 5, source.total // 4, 4 * 1024**2)
+    # A couple of runs cover a short clip. A long one needs them further apart.
+    usual = 2 if lens.stop <= 180 else 4
+    budget = min(available * 3 // 5, source.total // 4, usual * 2 * 1024**2)
     clock = float(stream.time_base)
     starts = [t * clock - float(lens.origin) for t, _, _ in keys]
     bursts = _bursts(keys, stream) if lens.format == "mp4" else {}
@@ -108,7 +110,7 @@ def _windows(lens, samples, keys, stream):
     for score, adjacent, start, end, pos, size, pad in sorted(candidates, reverse=True):
         # Most clips need only a couple of runs. Admit more only at sharp
         # discontinuities, without increasing the byte or output tile budgets.
-        if len(chosen) >= 2 and (not adjacent or score < 2.5):
+        if len(chosen) >= usual and (not adjacent or score < 2.5):
             continue
         # A long high-bitrate GOP can consume the entire refinement budget.
         # Stop early only if the next sync sample still covers the far side
@@ -152,7 +154,8 @@ def _samples(lens, media):
 
     # WebM cues point at whole clusters, not specific packet sizes. Prefer a
     # few short windows with context rather than many small HTTP requests.
-    slots = 7 if clusters else min(16, max(6, math.ceil(math.sqrt(lens.stop) * 1.6)))
+    slots = (spread(lens.stop, 7, 60) if clusters else
+             spread(lens.stop, min(16, max(6, math.ceil(math.sqrt(lens.stop) * 1.6))), 20))
     available = source.limit - source.used
     # On a modest index, skipping every other sync packet can erase
     # entire transient states. Keep them if the range budget allows it.
@@ -326,7 +329,9 @@ def overview_auto(lens, *, ocr):
     protected = {*hints, zoom[1]} if zoom else hints
     selected = _different(sorted(frames.items()), protected=protected)
     data, sheet = overview.overview(selected, count=len(selected), ocr=ocr,
-                                    recognized=(hints, lines), pixels=1_000_000, zoom=zoom)
+                                    recognized=(hints, lines), zoom=zoom,
+                                    pixels=max(1_000_000, min(2_000_000, 50_000 * len(selected)))
+                                    if lens.stop > 180 else 1_000_000)
     edges = [0, *data["times"], lens.stop]
     gap = max(zip(edges, edges[1:]), key=lambda pair: pair[1] - pair[0])
     return dict(start=0, end=lens.stop, count=count, coverage=coverage,

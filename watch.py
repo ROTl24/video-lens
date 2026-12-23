@@ -132,8 +132,31 @@ def _caption_evidence(data):
                      for t, lines in _hints(data))
 
 
+def _speech_evidence(data):
+    speech = data.get("speech") or {}
+    if not speech.get("lines"):
+        return "没有取得视频里的语音，不要猜测说了什么。\n" if speech.get("reason") and not speech["source"] else ""
+    origin = "本机语音识别，专有名词可能听错" if speech["source"] == "recognized" else "平台字幕"
+    lines = "\n".join(f"{t}s {text}" for t, text in speech["lines"])
+    return f"视频里说的话（{origin}，与画面冲突时以画面为准）：\n{lines}\n"
+
+
+async def finish_speech(client, data):
+    """The CLI has no call limit, so wait for the rest of a long recording."""
+    speech = data.get("speech") or {}
+    while "next_start" in speech:
+        result = await client.call_tool("video_transcript", dict(
+            session=data["session"], start=speech.pop("next_start")))
+        if result.isError:
+            speech["reason"] = result.content[0].text
+            return
+        more = json.loads(result.content[0].text)
+        speech["lines"] += more["lines"]
+        speech.update({k: more[k] for k in ("end", "next_start") if k in more})
+
+
 async def auto_answer(read, data, sheet, question, client, link, *, emit):
-    task = (f"识字线索（仅供核对）：\n{_caption_evidence(data)}\n"
+    task = (f"{_speech_evidence(data)}识字线索（仅供核对）：\n{_caption_evidence(data)}\n"
             "按用户要求直接交付一份结果，默认约 400 字。把关键细节和作用写进对应步骤，只说一次，不附长文转录。\n"
             f"问题：{question}")
     if "suggested_focus_count" not in data:
@@ -176,6 +199,9 @@ async def questions(args, command, data, sheet, *, client, link, first=None, rea
     if args.json:
         stats = {k: data[k] for k in ("platform", "read_mode", "start", "end", "count",
                                       "media_bytes", "track_bytes", "expanded")}
+        if "speech" in data:
+            stats["speech"] = {k: v for k, v in data["speech"].items() if k != "lines"}
+            stats["speech"]["lines"] = len(data["speech"].get("lines", ()))
         if "coverage" in data:
             stats.update(mode=data["mode"], coverage=data["coverage"], times=data["times"],
                          range_requests=data["range_requests"], byte_limit=data["byte_limit"])
@@ -295,6 +321,11 @@ async def watch(args):
                 if mode == "auto" and not args.json and "coverage" not in evidence[0]:
                     data = evidence[0]
                     print(f"只看 {data['start']:g}–{data['end']:g} 秒，扫描 {data['count']} 帧。", flush=True)
+                if "session" in evidence[0]:
+                    await finish_speech(client, evidence[0])
+                speech = evidence[0].get("speech")
+                if speech and not speech["source"] and not args.json:
+                    print(f"没有取得语音：{speech['reason']}", flush=True)
                 await questions(args, command, *evidence, client=client, link=link, first=first, ready=ready)
             finally:
                 if "session" in evidence[0]:

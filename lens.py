@@ -1,9 +1,10 @@
 """Decode the original presentation timeline. No temporary videos or transcodes."""
 from collections import OrderedDict
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack, contextmanager, nullcontext
 from fractions import Fraction
 from io import BytesIO
 import math
+from time import monotonic
 import wave
 
 import av
@@ -12,8 +13,9 @@ import numpy as np
 
 from analysis import merge_lines, recognize, scene_list, trajectory
 from overview import overview, panel_times
-from inputs import container_format, input_key, open_media
-from source import Unavailable
+from inputs import container_format, input_key, open_media, open_voice
+from source import MAX_BYTES, Unavailable
+import speech
 
 
 def instant(frame, origin):
@@ -35,11 +37,15 @@ class Lens:
         self.preview = None
         self.auto_times = None
         self.cached_bytes = 0
+        self.transport = transport
+        self.sound = self.cues = None
         with ExitStack() as stack:
             self.meta, self.source = open_media(stack, self.link, transport=transport, prefix=prefix,
                                                 allow_full=allow_full, auto=auto)
             stack.callback(self.source.close)
             hints = self.meta.pop("_fragment_index", ())
+            self.captions = self.meta.pop("_captions", None)
+            self.voice_track = self.meta.pop("_voice", None)
             self.format = container_format(self.source)
             self.sparse = auto and self.source.stats()["read_mode"] == "range"
             if self.sparse:
@@ -327,28 +333,12 @@ class Lens:
         with self.container(video_only=False) as media:
             if not media.streams.audio:
                 raise Unavailable("没有音轨。")
-            stream = media.streams.audio[0]
-            rate, channels = stream.cctx.sample_rate, stream.cctx.channels
-            layout = stream.cctx.layout.name
+            cctx = media.streams.audio[0].cctx
+            rate, channels = cctx.sample_rate, cctx.channels
             first, last = round(rate * start), round(rate * end)
             if last <= first:
                 raise Unavailable("音频区间短于一个采样点。")
-            pcm = np.zeros((last - first, channels), dtype="<i2")
-            convert = av.AudioResampler(format="s16", layout=layout, rate=rate)
-            if start > 0.25:
-                media.seek(int((start - 0.25 + float(self.origin)) / stream.time_base),
-                           stream=stream, backward=True)
-            written = 0
-            for packet in media.decode(stream):
-                if instant(packet, self.origin) >= end:
-                    break
-                for frame in convert.resample(packet):
-                    pos = round(instant(frame, self.origin) * rate)
-                    lo, hi = max(first, pos), min(last, pos + frame.samples)
-                    if lo < hi:
-                        samples = frame.to_ndarray().reshape(-1, channels)
-                        pcm[lo-first:hi-first] = samples[lo-pos:hi-pos]
-                        written += hi - lo
+            pcm, written = self._pcm(media, start, end, self.origin, rate, cctx.layout.name, channels)
         if not written:
             raise Unavailable("此区间没有音频样本。")
         data = BytesIO()
@@ -357,3 +347,95 @@ class Lens:
             wav.writeframes(pcm.tobytes())
         return dict(start=first/rate, end=last/rate, rate=rate, channels=channels,
                     samples_per_channel=last-first, decoded_samples=written), data.getvalue()
+
+    def _pcm(self, media, start, end, origin, rate, layout, channels):
+        stream = media.streams.audio[0]
+        first, last = round(rate * start), round(rate * end)
+        pcm = np.zeros((last - first, channels), dtype="<i2")
+        convert = av.AudioResampler(format="s16", layout=layout, rate=rate)
+        if start > 0.25:
+            media.seek(int((start - 0.25 + float(origin)) / stream.time_base), stream=stream, backward=True)
+        written = 0
+        for packet in media.decode(stream):
+            if instant(packet, origin) >= end:
+                break
+            for frame in convert.resample(packet):
+                pos = round(instant(frame, origin) * rate)
+                lo, hi = max(first, pos), min(last, pos + frame.samples)
+                if lo < hi:
+                    samples = frame.to_ndarray().reshape(-1, channels)
+                    pcm[lo-first:hi-first] = samples[lo-pos:hi-pos]
+                    written += hi - lo
+        return pcm, written
+
+    def _voice(self, start, end):
+        """Mono samples for speech recognition, from the cheapest track that has them."""
+        if self.voice_track:
+            if self.sound is None:
+                self.sound = open_voice(self.resources, *self.voice_track, transport=self.transport)
+                self.resources.callback(self.sound.close)
+            source = self.sound
+            # The whole audio track may be read, but the session cap covers both tracks.
+            source.limit = min(source.total, MAX_BYTES - self.source.used)
+            source.seek(0)
+            source.failure = None
+            kind = container_format(source)
+            source.seek(0)
+            try:
+                with av.open(source, format=kind, options={"protocol_whitelist": "none"}) as media:
+                    origin = Fraction(media.start_time or 0, av.time_base)
+                    pcm, _ = self._pcm(media, start, end, origin, speech.RATE, "mono", 1)
+            finally:
+                if source.failure:
+                    raise source.failure from None
+        else:
+            source = self.source
+            with self.container(video_only=False) as media:
+                stream = media.streams.audio[0]
+                for other in media.streams:
+                    if other is not stream:
+                        other.discard = av.stream.Discard.all
+                read = nullcontext()
+                if source.stats()["read_mode"] == "range":
+                    entries = stream.index_entries
+                    left, right, enough = ((t + float(self.origin)) / stream.time_base
+                                           for t in (start - 1, end + 1, end - 2))
+                    if len(entries) and (len(entries) == stream.frames or entries[-1].timestamp >= enough):
+                        read = source.only([(e.pos, e.size) for e in entries if left <= e.timestamp < right])
+                    elif source.used + source.total * (self.stop - start) / self.stop > source.limit:
+                        raise source._limit_error()  # Do not spend the pictures' allowance on half an answer.
+                    else:
+                        read = source.stream_window()  # No index: packets must be read in file order.
+                with read:
+                    pcm, _ = self._pcm(media, start, end, self.origin, speech.RATE, "mono", 1)
+        return pcm[:, 0].astype(np.float32) / 32768
+
+    def transcript(self, start, end, deadline, *, download=False):
+        """What is said: the site's captions if it has them, otherwise local recognition."""
+        if not 0 <= start < end <= self.stop:
+            raise Unavailable(f"请指定 0 到 {self.stop:g} 秒内的区间。")
+        if self.captions:
+            if self.cues is None:
+                from platforms import read_captions
+                self.cues = read_captions(self.meta["platform"], self.captions)
+            if self.cues:
+                lines, room = [], speech.ROOM
+                result = dict(source=self.captions["kind"], language=self.captions["language"], start=start)
+                for t, text in speech.condense(cue for cue in self.cues if start <= cue[0] < end):
+                    room -= speech.size(text)
+                    if room < 0:
+                        return dict(**result, end=t, lines=lines, next_start=t)
+                    lines.append([t, text])
+                return dict(**result, end=end, lines=lines)
+        if not (self.voice_track or self.meta["has_audio"]):
+            raise Unavailable("这条视频没有字幕，也没有可读取的音轨。")
+        model = speech.engine(deadline - monotonic(), download=download)
+        lines, reached, failure = speech.transcribe(model, self._voice, start, end, deadline)
+        result = dict(source="recognized", start=start, end=reached, lines=speech.condense(lines))
+        if failure:
+            result["reason"] = f"后面的声音没有读到：{failure}"
+        elif reached < end:
+            result["next_start"] = reached
+        elif not lines:
+            result["reason"] = "没有识别到说话声，可能只有音乐或环境声。"
+        return result

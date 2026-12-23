@@ -1,6 +1,6 @@
 [project]
 name = "video-lens"
-version = "0.5.0"
+version = "0.6.0"
 description = "VideoLens · 视频放大镜 — 更好的AI看视频工具"
 readme = "README.md"
 license = "MIT"

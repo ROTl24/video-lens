@@ -1,6 +1,7 @@
 """Douyin's native resolver and bounded media reads shared by all web sources."""
 import json
 import re
+from bisect import bisect_right
 from concurrent.futures import ThreadPoolExecutor, wait
 from contextlib import contextmanager
 from copy import copy
@@ -18,6 +19,7 @@ MEDIA = ("aweme.snssdk.com", "douyinvod.com", "zjcdn.com", "douyin.com", "iesdou
 UA = ("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) "
       "AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1")
 MAX_BYTES = 32 * 1024 * 1024
+CHANGED = "媒体版本改变，停止拼接。请勿重试取帧，改用用户提供的本地文件。"
 # Consecutive failures without a single new byte before giving up on a request.
 ATTEMPTS = 3
 
@@ -63,6 +65,9 @@ def fetch(client, url, domains, headers=None, *, refresh=None):
                 # A rejected first probe is not a failed seek or a version change.
                 yield response
                 return
+            if response.status_code in (416, 501) and headers and "," in headers.get("Range", ""):
+                yield response  # Several ranges in one request are optional for a server.
+                return
             if response.status_code >= 400:
                 raise Unavailable(f"视频源返回 HTTP {response.status_code}，请检查链接是否仍可公开访问，或改用本地视频文件。")
             yield response
@@ -101,6 +106,25 @@ def resolve(client, url):
     raise Unavailable("未找到与作品编号一致的播放源。请改用本地视频文件。")
 
 
+def _missing(cover, packets):
+    """Spans of the ordered packets that cover lacks. Join neighbours closer than a part header."""
+    runs = []
+    for start, data in cover:
+        if runs and runs[-1][1] == start:
+            runs[-1][1] += len(data)
+        else:
+            runs.append([start, start + len(data)])
+    starts, spans = [run[0] for run in runs], []
+    for position, size in packets:
+        if position + size <= runs[bisect_right(starts, position) - 1][1]:
+            continue
+        if spans and position <= spans[-1][1] + 128:
+            spans[-1][1] = max(spans[-1][1], position + size)
+        else:
+            spans.append([position, position + size])
+    return spans
+
+
 class Ranges:
     """Seekable file for FFmpeg. No filesystem fallback; blocks live for one session."""
     def __init__(self, client, url, *, prefix=False, allow_full=False, domains=MEDIA, headers=None,
@@ -117,6 +141,7 @@ class Ranges:
         self.total = self.etag = None
         self.limit = 32
         self.blocks = {0: b"".join(self._chunks(0, 31))}
+        self.pieces, self.cover = {}, None
         self.limit = min(MAX_BYTES, self.total if allow_full else self.total * 45 // 100)
         self.block_size = min(1024 * 1024, max(4096, self.total // 24))
         self.stream = None
@@ -140,14 +165,21 @@ class Ranges:
         self.block_size = min(self.block_size, 8192)
         prefix = min(192 * 1024, self.total // 64)
         self.prefetch([(32, prefix)])
-        # Fast-start MP4s can have a large index immediately after ftyp.
-        # Fetch its remainder in one bounded range instead of one per block.
-        head = self.blocks[0] + self.blocks.get(32, b"")
-        offset = int.from_bytes(head[:4], "big")
-        if head[4:8] == b"ftyp" and head[offset + 4:offset + 8] == b"moov":
-            end = offset + int.from_bytes(head[offset:offset + 4], "big")
-            if 32 + prefix < end <= self.total:
-                self.prefetch([(32 + prefix, end - 32 - prefix + 96 * 1024)])
+        # The MP4 index can be large, at either end of the file. Fetch it in one
+        # bounded range: a distant CDN answers one block in about half a second.
+        offset = 0
+        while self.blocks[0][4:8] == b"ftyp" and offset < self.total - 16:
+            self.seek(offset)
+            head = self.read(16)
+            head += self.read(16 - len(head))  # A read stops at the edge of a cached block.
+            size = int.from_bytes(head[8:16] if head[:4] == bytes((0, 0, 0, 1)) else head[:4], "big")
+            if size < 8 or head[4:8] == b"moov":
+                if size >= 8:
+                    size += 96 * 1024 if offset < prefix else 0
+                    self.prefetch([(max(32, offset), min(size, self.total - offset))])
+                break
+            offset += size
+        self.seek(0)
 
     def prefetch(self, packets):
         """Read disjoint, bounded ranges from one version of an indexed track."""
@@ -181,23 +213,110 @@ class Ranges:
                 self.blocks[start + i * step] = block
             return
 
-        # The HTTP pool is shared; redirect state and counters are private.
-        # Admit only one wave at a time and account for failures before raising.
-        # Long, fully indexed lists need more round trips than a few local seeks.
-        width = 6 if len(spans) >= 8 else 3
+        for (start, _), blocks in self._waves(fill, spans):
+            for i, block in enumerate(blocks):
+                self.blocks[start + i * step] = block
+
+    def _waves(self, read, tasks):
+        """Yield (task, read(reader, *task)) in order, several requests at a time.
+
+        The HTTP pool is shared; redirect state and counters are private.
+        Admit only one wave at a time and account for failures before raising.
+        Long, fully indexed lists need more round trips than a few local seeks."""
+        width = 6 if len(tasks) >= 8 else 3
         with ThreadPoolExecutor(max_workers=width) as pool:
-            for index in range(0, len(spans), width):
-                wave = spans[index:index + width]
+            for index in range(0, len(tasks), width):
+                wave = tasks[index:index + width]
                 readers = [copy(self) for _ in wave]
                 for reader in readers:
                     reader.used = reader.requests = 0
-                jobs = [pool.submit(fill, reader, *span) for reader, span in zip(readers, wave)]
+                jobs = [pool.submit(read, reader, *task) for reader, task in zip(readers, wave)]
                 wait(jobs)
                 self.used += sum(r.used for r in readers)
                 self.requests += sum(r.requests for r in readers)
-                for job, (start, _) in zip(jobs, wave):
-                    for i, block in enumerate(job.result()):
-                        self.blocks[start + i * step] = block
+                for task, job in zip(wave, jobs):
+                    yield task, job.result()
+
+    @contextmanager
+    def only(self, packets):
+        """Read one thinly interleaved track without paying for its neighbours.
+
+        A minute of sound can be a thousand pieces of 400 bytes between video
+        packets. Fetch them many to a request; other uncached bytes read as zero,
+        which is safe because the demuxer passes over the discarded track."""
+        self.finish_prefix()
+        packets = sorted(p for p in packets if p[1] > 0)
+        spans = _missing(self._known(), packets)
+        if spans:
+            # A part header is about 130 bytes, so the total is known in advance.
+            if self.used + sum(stop - start + 200 for start, stop in spans) > self.limit:
+                raise self._limit_error()
+            batches = [(spans[i:i + 100],) for i in range(0, len(spans), 100)]
+            first = self._parts(batches[0][0])
+            if first is None:
+                self.prefetch(packets)  # Ordinary ranges cost more, but every server has them.
+            else:
+                self.pieces.update(first)
+                for _, parts in self._waves(Ranges._parts, batches[1:]):
+                    self.pieces.update(parts)
+        self.cover = self._known()
+        try:
+            if _missing(self.cover, packets):
+                raise self._limit_error()
+            yield
+        finally:
+            self.cover = None
+
+    def _known(self):
+        """Everything already read, as ordered pieces that do not overlap."""
+        cover, end = [], 0
+        for start, data in sorted([*self.blocks.items(), *self.pieces.items()]):
+            if start + len(data) > end:
+                skip = max(0, end - start)
+                cover.append((start + skip, data[skip:]))
+                end = start + len(data)
+        return cover
+
+    def _parts(self, spans):
+        """Read up to 100 separate spans in one request, or None if the server cannot."""
+        if len(spans) == 1:
+            start, stop = spans[0]
+            return {start: b"".join(self._chunks(start, stop - 1))}
+        headers, refresh = self._ask(",".join(f"{start}-{stop - 1}" for start, stop in spans))
+        largest = sum(stop - start + 200 for start, stop in spans)
+        for attempt in range(1, ATTEMPTS + 1):
+            body = bytearray()
+            try:
+                with fetch(self.client, self.url, self.domains, headers, refresh=refresh) as r:
+                    self.requests += 1
+                    kind = re.fullmatch(r'multipart/byteranges;\s*boundary="?([^";]+)"?',
+                                        r.headers.get("content-type", ""), re.I)
+                    if r.status_code != 206 or not kind:
+                        return None
+                    if self.etag and r.headers.get("etag") != self.etag:
+                        raise Unavailable(CHANGED)
+                    for data in r.iter_raw():
+                        body += data
+                        if len(body) > largest:
+                            raise Unavailable("分段实际长度超过声明。")
+                break
+            except httpx.TransportError:
+                if attempt == ATTEMPTS:
+                    raise
+            finally:
+                self.used += len(body)
+        head = re.compile(rb"(?:\r\n)*--" + re.escape(kind[1].encode()) + rb"\r\n(?:[^\r\n]+\r\n)*?"
+                          rb"content-range: *bytes (\d+)-(\d+)/(\d+)\r\n(?:[^\r\n]+\r\n)*\r\n", re.I)
+        parts, end = {}, 0
+        for start, stop in spans:
+            part = head.match(body, end)
+            if not part or tuple(map(int, part.groups())) != (start, stop - 1, self.total):
+                raise Unavailable("分段范围或长度不符。")
+            end = part.end() + stop - start
+            parts[start] = bytes(body[part.end():end])
+        if end > len(body):
+            raise Unavailable("分段传输不完整。")
+        return parts
 
     @contextmanager
     def stream_window(self):
@@ -212,6 +331,7 @@ class Ranges:
     def close(self):
         self.finish_prefix()
         self.blocks.clear()
+        self.pieces.clear()
         self.entry = self.url = ""
         self.headers = {}
 
@@ -259,16 +379,19 @@ class Ranges:
             self.used += len(buffer)
             yield bytes(buffer)
 
-    def _request(self, start, end):
-        count = end - start + 1
-        if self.used + count > self.limit:
-            raise self._limit_error()
-        headers = {**self.headers, "Range": f"bytes={start}-{end}", "Accept-Encoding": "identity"}
+    def _ask(self, ranges):
+        headers = {**self.headers, "Range": f"bytes={ranges}", "Accept-Encoding": "identity"}
         strong_tag = self.etag and self.etag.startswith('"') and self.etag.endswith('"')
         if strong_tag:
             headers["If-Range"] = self.etag
         # After the initial probe only refresh a route under the same strong ETag.
-        refresh = self.entry if self.total is None or strong_tag else None
+        return headers, self.entry if self.total is None or strong_tag else None
+
+    def _request(self, start, end):
+        count = end - start + 1
+        if self.used + count > self.limit:
+            raise self._limit_error()
+        headers, refresh = self._ask(f"{start}-{end}")
         with fetch(self.client, self.url, self.domains, headers, refresh=refresh) as r:
             mime = r.headers.get("content-type", "").lower()
             if self.total is None and r.status_code != 416 and (mime.startswith("text/") or "mpegurl" in mime):
@@ -300,7 +423,7 @@ class Ranges:
                 self.total = total
                 self.etag = tag if self.etags and tag and not tag.startswith("W/") else None
             elif total != self.total or (self.etag and tag != self.etag):
-                raise Unavailable("媒体版本改变，停止拼接。请勿重试取帧，改用用户提供的本地文件。")
+                raise Unavailable(CHANGED)
             self.url = str(r.url)
             self.requests += 1
             received = 0
@@ -351,6 +474,15 @@ class Ranges:
     def read(self, size):
         if not size or self.pos >= self.total or self.failure:
             return b""
+        if self.cover is not None:
+            index = bisect_right(self.cover, self.pos, key=lambda piece: piece[0]) - 1
+            start, data = self.cover[index]
+            out = data[self.pos - start:self.pos - start + size]
+            if not out:
+                following = self.cover[index + 1][0] if index + 1 < len(self.cover) else self.total
+                out = bytes(min(size, following - self.pos))
+            self.pos += len(out)
+            return out
         start = 0 if self.complete or self.pos < 32 else 32 + (self.pos - 32) // self.block_size * self.block_size
         if start not in self.blocks:
             # FFmpeg may probe again or treat a callback exception as EOF.

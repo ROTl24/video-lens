@@ -89,6 +89,16 @@ class LocalFile:
                     range_requests=0, fraction=0, expanded=False)
 
 
+def _public(stack, transport):
+    return stack.enter_context(httpx.Client(timeout=httpx.Timeout(15, connect=5),
+                                            transport=transport or PublicTransport()))
+
+
+def open_voice(stack, url, headers, *, transport):
+    """A separate audio track, read in order. The caller sets how much of it may be used."""
+    return Ranges(_public(stack, transport), url, prefix=True, domains=None, headers=headers, etags=False)
+
+
 def open_media(stack, key, *, transport, prefix, allow_full, auto=False):
     if isinstance(key, Path):
         meta = dict(platform="local", id="local", title=key.name, author="", page_duration=None)
@@ -108,8 +118,7 @@ def open_media(stack, key, *, transport, prefix, allow_full, auto=False):
         import platforms
         if platforms.is_platform(link.host):
             meta, url, headers = platforms.extract(key, prefetch=True) if auto else platforms.extract(key)
-    client = stack.enter_context(httpx.Client(timeout=httpx.Timeout(15, connect=5),
-                                              transport=transport or PublicTransport()))
+    client = _public(stack, transport)
     # Bilibili's stores tag one file differently, by how each copy was uploaded.
     # Its URLs name a fixed encode, so the length check is the usable one there.
     return meta, Ranges(client, url, prefix=prefix, allow_full=allow_full, domains=None, headers=headers,

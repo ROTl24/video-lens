@@ -8,9 +8,15 @@
 uv sync --frozen --python 3.13
 ```
 
+**可选：下载语音模型。** 用来听懂没有字幕的视频，只需一次。模型 239 MB，来自 ModelScope，存到 `~/.cache/video-lens`，识别在本机完成。不下载也能看画面和平台字幕。
+
+```powershell
+uv run --frozen python speech.py
+```
+
 ## 2. 直接提问
 
-**v0.5.0 默认使用 Auto。** 在解压后含 `watch.py` 的目录启动，不需要先登记 MCP。需要登录 Codex CLI，支持 app-server 动态工具与同轮图片输入（实测 0.177.4）。
+**默认使用 Auto。** 在解压后含 `watch.py` 的目录启动，不需要先登记 MCP。需要登录 Codex CLI，支持 app-server 动态工具与同轮图片输入（实测 0.177.4）。
 
 ```powershell
 uv run --frozen python watch.py
@@ -27,14 +33,14 @@ uv run --frozen python watch.py "D:\视频\录屏.mp4" "读出字幕" --start 8 
 ```
 
 - **限定范围**：`--start`、`--end` 优先于自然语言，片段最多 16 秒。
-- **查看证据**：`--json` 中，`preview.windows` 列出全片概览时自动逐帧检查的片段，`preview.times` 是合并后拼图的实际时间戳。
-- **查看用量**：`--json` 同时输出补看记录、回答和累计 Token。看整次读取量用 `close.media_bytes`；短片段自动关闭时用 `preview.media_bytes`。
+- **查看证据**：`--json` 中，`preview.windows` 列出全片概览时自动逐帧检查的片段，`preview.times` 是合并后拼图的实际时间戳，`preview.speech` 说明语音来自字幕还是本机识别。
+- **查看用量**：`--json` 同时输出补看记录、回答和累计 Token。看整次读取量用 `close.media_bytes`，B 站等单独的音频轨另计在 `close.audio_bytes`；短片段自动关闭时用 `preview.media_bytes`。
 - **读取权限**：默认分段。只有用户明确授权读取指定整片时才加 `--allow-full`，仍不超过 32 MiB。本地文件不需要此参数。[查看 MCP 调用和限制](docs/MCP.md)
-- **数据去向**：本地处理画面，将拼图、时间戳、文字线索和问题交给当前登录的 Codex，消耗模型用量。
+- **数据去向**：本地处理画面，声音只在本机识别，将拼图、时间戳、文字线索、语音文字和问题交给当前登录的 Codex，消耗模型用量。
 
 **需要精准取帧、追踪动作或听原声。** 继续登记 MCP，让 Codex 自己选择工具。
 
-升级时在原目录重新运行第 1 步，确认登记路径后新开 Codex 对话。服务仍叫 `douyin-lens`，原有指令和 9 个工具名不变。给 Agent 本地文件时请使用 MCP 所在机器上的绝对路径。
+升级时在原目录重新运行第 1 步，确认登记路径后新开 Codex 对话。服务仍叫 `douyin-lens`，原有 9 个工具名不变，v0.6.0 新增 `video_transcript`。给 Agent 本地文件时请使用 MCP 所在机器上的绝对路径。
 
 先检查是否已经登记：
 
@@ -60,11 +66,12 @@ codex mcp add douyin-lens -- "$PWD\.venv\Scripts\python.exe" "$PWD\server.py"
 uv run --frozen python verify_live.py --registered --list-tools
 ```
 
-输出应包含以下 9 个工具。已经安装旧版且路径不变，更新文件后新开 Codex 对话即可。
+输出应包含以下 10 个工具。已经安装旧版且路径不变，更新文件后新开 Codex 对话即可。
 
 | 用途 | 工具 |
 | --- | --- |
 | 按问题查看片段、全片或补看细节 | `video_inspect` |
+| 读字幕或转写语音 | `video_transcript` |
 | 打开和关闭视频 | `video_open`、`video_close` |
 | 逐帧扫描和分镜 | `video_scan`、`video_scenes` |
 | 取帧和文字识别 | `video_frames`、`video_ocr` |
